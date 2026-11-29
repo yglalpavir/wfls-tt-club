@@ -184,7 +184,7 @@ const i18n = {
         personal_stats_page_title: "个人数据 | WFLS Table Tennis Club", personal_stats_tag: "Personal Stats", personal_stats_title: "个人数据", personal_stats_desc: "个人比赛数据统计", personal_stats_filter_label: "按标签筛选", personal_stats_search_label: "搜索球员", personal_stats_search_ph: "搜索球员姓名 / 编号 / 标签（支持拼音）", personal_stats_placeholder: "位球员，选择一名查看个人数据页", personal_stats_no_tags: "暂无标签数据", personal_stats_tag_count: "{n}人", personal_stats_player_count: "{shown} / {total}", personal_stats_player_count_total: "{total}", personal_stats_no_match: "未找到匹配球员", personal_stats_no_data: "暂无比赛数据", personal_stats_load_fail: "数据加载失败，请刷新重试",
         pp_back_index: "返回总览", pp_prev_player: "上一名", pp_next_player: "下一名", pp_no_player: "未找到该球员", pp_all_records: "全部比赛记录", pp_player_id: "球员编号", pp_search_ph: "搜索球员姓名 / 编号 / 标签", pp_total_players: "共 {n} 名球员", pp_role: "职务", pp_match_detail: "积分明细", pp_view_profile: "查看个人数据页",
         pp_loading: "正在加载球员数据...", pp_load_fail: "数据加载失败，请刷新重试", pp_refresh: "刷新页面", pp_status_active: "在校", pp_status_alumni: "已离校", pp_matches_count: "{n} 场", pp_col_before: "赛前", pp_col_change: "调整", pp_col_after: "赛后", pp_tags_label: "标签", pp_honors_label: "荣誉",
-        pp_grade: "年级", pp_grade_fmt: "{e}级{g}届",
+        pp_grade: "年级", pp_grade_fmt: "{e}级{g}届", pp_hand: "持拍手", pp_grip: "握板方式", pp_style: "打法",
         pa_section_title: "深度数据分析", pa_rank_title: "排名走势", pa_type_title: "赛事类型分布", pa_gap_title: "实力差胜负分析", pa_monthly_title: "月度活跃度", pa_form_title: "竞技状态", pa_season_title: "赛季对比", pa_source_title: "积分来源构成",
         pa_flow_title: "积分流向", pa_flow_in: "流入", pa_flow_out: "流出", pa_flow_others: "其他 {n} 人", pa_flow_net: "净变化",
         pa_flow_hint: "仅统计单打比赛；流带宽度∝积分变动（衰减至今日口径，与下方明细表「调整」列同源）；点击对手可跳转其档案页",
@@ -886,7 +886,7 @@ const i18n = {
         personal_stats_page_title: "Personal Stats | WFLS Table Tennis Club", personal_stats_tag: "Personal Stats", personal_stats_title: "Personal Stats", personal_stats_desc: "Personal Match Statistics", personal_stats_filter_label: "Filter by Tags", personal_stats_search_label: "Search Players", personal_stats_search_ph: "Search by name / ID / tag (pinyin supported)", personal_stats_placeholder: "players total, select to view personal stats", personal_stats_no_tags: "No tags available", personal_stats_tag_count: "{n} players", personal_stats_player_count: "{shown} / {total}", personal_stats_player_count_total: "{total}", personal_stats_no_match: "No matching players", personal_stats_no_data: "No match data yet", personal_stats_load_fail: "Failed to load data. Please refresh and try again.",
         pp_back_index: "Back to Overview", pp_prev_player: "Previous", pp_next_player: "Next", pp_no_player: "Player not found", pp_all_records: "All Match Records", pp_player_id: "Player ID", pp_search_ph: "Search by name / ID / tag", pp_total_players: "{n} players total", pp_role: "Role", pp_match_detail: "Score Details", pp_view_profile: "View Personal Page",
         pp_loading: "Loading player data...", pp_load_fail: "Failed to load data. Please refresh and try again.", pp_refresh: "Refresh", pp_status_active: "Active", pp_status_alumni: "Alumni", pp_matches_count: "{n} matches", pp_col_before: "Before", pp_col_change: "Change", pp_col_after: "After", pp_tags_label: "Tags", pp_honors_label: "Honors",
-        pp_grade: "Grade", pp_grade_fmt: "Class of {g}",
+        pp_grade: "Grade", pp_grade_fmt: "Class of {g}", pp_hand: "Racket Hand", pp_grip: "Grip", pp_style: "Playing Style",
         pa_section_title: "Deep Analytics", pa_rank_title: "Rank Trend", pa_type_title: "Event Type Mix", pa_gap_title: "Results by Rating Gap", pa_monthly_title: "Monthly Activity", pa_form_title: "Current Form", pa_season_title: "Season Comparison", pa_source_title: "Score Sources",
         pa_flow_title: "Score Flow", pa_flow_in: "Inflow", pa_flow_out: "Outflow", pa_flow_others: "{n} others", pa_flow_net: "Net",
         pa_flow_hint: "Singles matches only; ribbon width ∝ points exchanged (decayed to today, same source as the Change column below); click an opponent to open their profile",
@@ -1654,6 +1654,10 @@ function playerHonorLabel(v) { return i18nMapped(PLAYER_HONOR_KEY_MAP, v); }
 /* 球员职务 / 简介：players.json 可带 role_en / description_en 同级字段，英文模式优先 */
 function playerRole(p) { if (!p) return ''; if (currentLang === 'en' && p.role_en) return p.role_en; return p.role || ''; }
 function playerDescription(p) { if (!p) return ''; if (currentLang === 'en' && p.description_en) return p.description_en; return p.description || ''; }
+/* 球员持拍手 / 握板方式 / 打法：players.json 可带 hand / grip / style 及对应 *_en 同级字段，空 = 前台不展示 */
+function playerHand(p) { if (!p) return ''; if (currentLang === 'en' && p.hand_en) return p.hand_en; return p.hand || ''; }
+function playerGrip(p) { if (!p) return ''; if (currentLang === 'en' && p.grip_en) return p.grip_en; return p.grip || ''; }
+function playerStyle(p) { if (!p) return ''; if (currentLang === 'en' && p.style_en) return p.style_en; return p.style || ''; }
 /* 球员年级：players.json 可带 grade 对象（{enroll, graduate}）；显示文本按语言由词典模板拼装，不存中文 */
 function playerGrade(p) {
     const g = p && p.grade;

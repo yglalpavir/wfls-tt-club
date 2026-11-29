@@ -19358,5 +19358,45 @@
     "assoc": "UAE",
     "country": "United Arab Emirates",
     "source": "bornan-2018-2021"
+  },
+  "AO Hualei": {
+    "assoc": "CHN",
+    "country": "China",
+    "source": "official-3256"
+  },
+  "ABDULLAHI Abdulrahaman": {
+    "assoc": "NGR",
+    "country": "Nigeria",
+    "source": "official-3256"
+  },
+  "SHAHIANBIDGOLI Arash": {
+    "assoc": "IRI",
+    "country": "Iran",
+    "source": "official-3256"
+  },
+  "LEE Seungsoo": {
+    "assoc": "KOR",
+    "country": "Korea Republic",
+    "source": "official-3256"
+  },
+  "MA Yeongmin": {
+    "assoc": "KOR",
+    "country": "Korea Republic",
+    "source": "official-3256"
+  },
+  "TANG Yiren": {
+    "assoc": "CHN",
+    "country": "China",
+    "source": "official-3256"
+  },
+  "JIYENBAYEV Temirlan": {
+    "assoc": "KAZ",
+    "country": "Kazakhstan",
+    "source": "official-3256"
+  },
+  "ZHOU Jinquan": {
+    "assoc": "CHN",
+    "country": "China",
+    "source": "official-3256"
   }
 }

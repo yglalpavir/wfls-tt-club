@@ -75,6 +75,10 @@ function renderPlayerHeader(player) {
     const roleHtml = player.role ? `<span class="player-role-chip"><i class="fa-solid fa-user-tie"></i> ${escapeHtml(String(playerRole(player)))}</span>` : '';
     const gradeLabel = playerGrade(player);
     const gradeHtml = gradeLabel ? `<span class="player-score-chip"><i class="fa-solid fa-graduation-cap"></i> ${escapeHtml(gradeLabel)}</span>` : '';
+    // 持拍手 / 握板方式 / 打法：players.json 填写后才展示，空值整块省略
+    const handHtml = playerHand(player) ? `<span class="player-score-chip"><i class="fa-solid fa-hand"></i> ${i18n[currentLang].pp_hand} ${escapeHtml(playerHand(player))}</span>` : '';
+    const gripHtml = playerGrip(player) ? `<span class="player-score-chip"><i class="fa-solid fa-table-tennis-paddle-ball"></i> ${i18n[currentLang].pp_grip} ${escapeHtml(playerGrip(player))}</span>` : '';
+    const styleHtml = playerStyle(player) ? `<span class="player-score-chip"><i class="fa-solid fa-bullseye"></i> ${i18n[currentLang].pp_style} ${escapeHtml(playerStyle(player))}</span>` : '';
     const statusHtml = `<span class="player-status-chip ${player.status === 'active' ? 'active' : 'alumni'}"><i class="fa-solid fa-circle"></i> ${player.status === 'active' ? i18n[currentLang].pp_status_active : i18n[currentLang].pp_status_alumni}</span>`;
     const tagsHtml = (player.tags || []).map(t => `<span class="personal-tag-badge">${escapeHtml(String(playerTagLabel(t)))}</span>`).join('');
     const honorsHtml = (player.honors || []).map(h => `<span class="personal-honor-badge"><i class="fa-solid fa-medal"></i> ${escapeHtml(String(playerHonorLabel(h)))}</span>`).join('');
@@ -91,6 +95,9 @@ function renderPlayerHeader(player) {
             <div class="player-profile-meta">
                 ${roleHtml}
                 ${gradeHtml}
+                ${handHtml}
+                ${gripHtml}
+                ${styleHtml}
                 <span class="player-score-chip"><i class="fa-solid fa-gem"></i> ${i18n[currentLang].rank_col_points} ${curScore}</span>
                 <span class="player-score-chip"><i class="fa-solid fa-medal"></i> ${rank ? '#' + rank : '-'}</span>
                 ${snap ? `<span class="player-score-chip"><i class="fa-solid fa-clock"></i> ${escapeHtml(String(snap.label))}</span>` : ''}

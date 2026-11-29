@@ -203,6 +203,17 @@
 >
 > **维护**：新增球员在首次入库（score-log 首条记录）当日补写 `joinDate`，或日后一次性回填；首次参赛日期可先用 `getPlayerFirstAppearanceDate` 口径（score-log 首现）预填——校验规则保证两者不会矛盾。
 
+### 3.15 `hand` / `grip` / `style` — 持拍手 / 握板方式 / 打法（可选，自由文本）
+
+| 项 | 值 |
+| --- | --- |
+| 类型 | `string`（自由文本，如「右手」「横拍」「弧圈结合快攻」；三键独立填写） |
+| 约束 | 可选（2026-11 起新建档建议留空串占位）。`ci_validate.py` 只校验「存在时须为字符串」——**取值不做白名单**，空串与缺失同义。 |
+| 展示 | **只在个人页（player.html）头部信息条展示**，且**空值整块省略**：`renderPlayerHeader()` 经 `playerHand()` / `playerGrip()` / `playerStyle()`（`js/common.js`）读取，非空才渲染对应 chip（图标：`fa-hand` / `fa-table-tennis-paddle-ball` / `fa-bullseye`）。排名行、球员列表、会员卡等其余视图不展示。 |
+| 英文 | 可带 `hand_en` / `grip_en` / `style_en` 同级字段，英文界面优先显示，缺失回退中文原文（与 `role_en` / `description_en` 同模式）。 |
+
+> **只影响展示层，不影响算分**：三键不进任何积分/排名/搜索路径；`data/api/players.json` 会透出非空值（只读公开 API）。删除键或清空值即可从页面消失。
+
 ---
 
 ## 4. 数据结构与上游/下游依赖

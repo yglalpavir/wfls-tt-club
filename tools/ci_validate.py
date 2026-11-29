@@ -442,8 +442,10 @@ bad_visible = 0
 hidden_players = 0
 bad_joindate = 0
 joindate_players = 0
+bad_profile_text = 0   # hand/grip/style（及 *_en）可选文本字段：存在时须为字符串，空 = 前台不展示
 STATUS_ENUM = {"active", "alumni"}
 GRADE_MAX_SPAN = 6   # 入学到毕业合理跨度（年）；超出视为录错
+PROFILE_TEXT_FIELDS = ("hand", "grip", "style")   # 持拍手 / 握板方式 / 打法
 # score-log 每名球员首次出现日期（含双打逐成员拆分），供 joinDate 一致性校验：
 # 出现记录早于「首次加入积分系统」日期即数据矛盾（该球员不可能在加入前参赛）
 first_seen = {}
@@ -521,6 +523,12 @@ for p in plist:
             if fs and jd_s < fs:
                 bad_joindate += 1
                 err(f"players.json：{nm} 的 joinDate（{jd_s}）晚于其 score-log 首现日期（{fs}）——加入前不可能有比赛记录")
+    # hand/grip/style（持拍手/握板方式/打法）及对应 *_en：可选自由文本，存在时须为字符串；空 = 前台不展示
+    for fld in PROFILE_TEXT_FIELDS:
+        for v in (p.get(fld), p.get(fld + "_en")):
+            if v is not None and not isinstance(v, str):
+                bad_profile_text += 1
+                err(f"players.json：{nm} 的 {fld}（含 *_en）须为字符串或留空")
 if dup_uid:
     err(f"players.json 存在 {dup_uid} 个重复 uid")
 if dup_name:
@@ -535,7 +543,9 @@ if bad_visible:
     err(f"players.json 存在 {bad_visible} 个非布尔 visible（须为 true/false；false = 前台隐藏）")
 if bad_joindate:
     err(f"players.json 存在 {bad_joindate} 个非法 joinDate（须为合法 YYYY-MM-DD，不早于 baseDate、不晚于今日、不晚于 score-log 首现日期）")
-if not (dup_uid or dup_name or bad_score or bad_status or bad_grade or bad_visible or bad_joindate):
+if bad_profile_text:
+    err(f"players.json 存在 {bad_profile_text} 个非法 hand/grip/style（须为字符串或留空；空值 = 前台不展示）")
+if not (dup_uid or dup_name or bad_score or bad_status or bad_grade or bad_visible or bad_joindate or bad_profile_text):
     ok(f"{len(plist)} 名球员 uid/姓名唯一，initialScore、status 与 grade 合法"
        + (f"（{hidden_players} 人 visible:false 前台隐藏）" if hidden_players else "")
        + (f"，{joindate_players} 人带 joinDate" if joindate_players else ""))
