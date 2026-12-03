@@ -2160,6 +2160,10 @@ a.export-menu-item { text-decoration: none; }
 .score-detail-table tbody tr:has(.result-loss) td:first-child { border-left: 3px solid rgba(255,107,107,0.3); }
 .score-detail-table .result-draw { color: #d48806; font-weight: 700; }
 .score-detail-table tbody tr:has(.result-draw) td:first-child { border-left: 3px solid rgba(212,136,6,0.3); }
+/* 移动端卡片专用的标签/结构，桌面表格不显示 */
+.score-detail-table .sd-mob, .score-detail-table .sd-lb { display: none; }
+.sd-sheet-handle { display: none; }
+.score-detail-table .sd-empty td { text-align: center; padding: 20px; }
 .score-change-positive { color: #52c41a; font-weight: 700; }
 .score-change-positive::before { content: '↑'; margin-right: 2px; font-size: 0.7rem; }
 .score-change-negative { color: var(--accent-red); font-weight: 700; }
@@ -2621,6 +2625,148 @@ body.dark .player-search-item.selected { background: rgba(77, 163, 255, 0.15); }
     .score-detail-table thead th { padding: 6px 4px; font-size: 0.66rem; letter-spacing: 0; }
     .score-detail-table tbody td { padding: 5px 4px; }
     .score-detail-table-wrapper::-webkit-scrollbar { width: 3px; height: 3px; }
+}
+
+/* 移动端积分明细：底部抽屉 + 卡片式账单（仅社团排名弹窗；桌面与 WTT 明细保持原表格） */
+@media (max-width: 768px) {
+    /* ---- 底部抽屉容器 ---- */
+    .modal-overlay.sd-sheet { align-items: flex-end; justify-content: center; padding: 0; }
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal.sd-cards {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 88vh !important;
+        max-height: 88vh !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        border-radius: 22px 22px 0 0;
+        padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+        background: linear-gradient(180deg, #f8fafc 0%, #eef3fa 100%);
+        box-shadow: 0 -14px 44px rgba(15, 23, 42, 0.26);
+    }
+    .dark-mode .modal-overlay.sd-sheet .modal-content.score-detail-modal.sd-cards { background: linear-gradient(180deg, #1d2130 0%, #171a25 100%); }
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal.sd-cards::before { border-radius: 22px 22px 0 0; height: 2px; }
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal.sd-cards::after { display: none; }
+    .modal-overlay.sd-sheet.active .modal-content.score-detail-modal.sd-cards { animation: sdSheetIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    /* 抽屉把手 */
+    .sd-sheet .sd-sheet-handle { display: block; width: 42px; height: 4px; flex-shrink: 0; margin: 9px auto 3px; border-radius: 999px; background: var(--text-muted); opacity: 0.55; }
+
+    /* 标题：姓名一行、节点信息一行；桌面仍是一行，不显示把手 */
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal h3 {
+        padding: 3px 52px 12px;
+        font-size: 0.95rem;
+        line-height: 1.35;
+        letter-spacing: 0;
+        background: none;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal h3::before,
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal h3::after { display: none; }
+    .sd-cards .sd-title-name { display: block; font-size: 1.02rem; font-weight: 700; color: var(--text-primary); }
+    .sd-cards .sd-title-sep { display: none; }
+    .sd-cards .sd-title-meta { display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 500; color: var(--text-muted); }
+
+    /* 更大的关闭热区 */
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal .modal-close { top: 10px; right: 10px; width: 34px; height: 34px; font-size: 1rem; }
+
+    /* 无记录时收成一张小卡片 */
+    .modal-content.score-detail-modal.sd-cards.is-compact { height: auto !important; max-height: 88vh !important; min-height: 0 !important; }
+
+    .sd-cards .score-detail-table-wrapper {
+        padding: 10px 12px 14px;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+    }
+    .sd-cards .score-detail-table-wrapper::-webkit-scrollbar { display: none; }
+    .sd-cards .score-detail-table, .sd-cards .score-detail-table tbody { display: block; width: 100%; }
+    /* 表头只做视觉隐藏，保留给读屏软件（卡片本身不重复列名） */
+    .sd-cards .score-detail-table thead { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+    .sd-cards .score-detail-table tbody tr {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        grid-template-areas:
+            "date type res"
+            "opp opp score"
+            "before after change";
+        align-items: center;
+        column-gap: 10px;
+        row-gap: 8px;
+        margin: 0 0 10px;
+        padding: 12px 14px 12px 12px;
+        background: var(--bg-white);
+        border: 1px solid var(--border-color);
+        border-left: 3px solid transparent;
+        border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .sd-cards .score-detail-table tbody tr:last-child { margin-bottom: 0; }
+    .modal-overlay.active .sd-cards .score-detail-table tbody tr { animation: sdRowIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--sd-i, 0) * 18ms + 40ms); }
+    .sd-cards .score-detail-table tbody td { display: block; padding: 0; border: none !important; background-color: transparent !important; white-space: normal; text-align: left; }
+    .sd-cards .score-detail-table tbody tr:has(.result-win) { border-left-color: rgba(82, 196, 26, 0.55); }
+    .sd-cards .score-detail-table tbody tr:has(.result-loss) { border-left-color: rgba(255, 77, 79, 0.5); }
+    .sd-cards .score-detail-table tbody tr:has(.result-draw) { border-left-color: rgba(212, 136, 6, 0.55); }
+    .sd-cards .score-detail-table tbody tr:has(.result-win) td:first-child,
+    .sd-cards .score-detail-table tbody tr:has(.result-loss) td:first-child,
+    .sd-cards .score-detail-table tbody tr:has(.result-draw) td:first-child { border-left: none !important; }
+
+    .sd-cards .score-detail-table .sd-date { grid-area: date; font-family: var(--font-en); font-size: 0.86rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+    .sd-cards .score-detail-table .sd-date .player-name-link { color: inherit; border-bottom: 1px dashed rgba(77, 163, 255, 0.4); font-weight: 700; }
+    .sd-cards .score-detail-table .sd-type { grid-area: type; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-cn); font-size: 0.68rem; font-weight: 600; color: var(--text-secondary); padding: 2px 8px; border-radius: 999px; background: var(--bg-lighter); white-space: nowrap; }
+    .sd-cards .score-detail-table .sd-res { grid-area: res; justify-self: end; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+    .sd-cards .score-detail-table .sd-res.result-win { color: #237804; background: rgba(82, 196, 26, 0.14); }
+    .sd-cards .score-detail-table .sd-res.result-loss { color: #cf1322; background: rgba(255, 77, 79, 0.1); }
+    .sd-cards .score-detail-table .sd-res.result-draw { color: #8c5300; background: rgba(212, 136, 6, 0.14); }
+    .sd-cards .score-detail-table .sd-opp { grid-area: opp; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; font-weight: 500; color: var(--text-primary); }
+    .sd-cards .score-detail-table .sd-opp .player-name-link { color: var(--primary-blue); }
+    .sd-cards .score-detail-table .sd-opp .player-name-link:active { opacity: 0.6; }
+    .sd-cards .score-detail-table .sd-score { grid-area: score; justify-self: end; font-family: var(--font-en); font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); background: var(--bg-lighter); padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sd-cards .score-detail-table .sd-score:empty { display: none; }
+    .sd-cards .score-detail-table .sd-before, .sd-cards .score-detail-table .sd-after { font-family: var(--font-en); font-size: 0.84rem; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sd-cards .score-detail-table .sd-before { grid-area: before; }
+    .sd-cards .score-detail-table .sd-after { grid-area: after; }
+    .sd-cards .score-detail-table .sd-before::after { content: '→'; margin-left: 5px; color: var(--text-muted); font-size: 0.72rem; font-weight: 400; }
+    .sd-cards .score-detail-table .sd-lb { display: inline; margin-right: 3px; font-family: var(--font-cn); font-size: 0.68rem; font-weight: 500; color: var(--text-muted); }
+    .sd-cards .score-detail-table .sd-change { grid-area: change; justify-self: end; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; padding: 3px 8px; border-radius: 9px; background: var(--bg-lighter); }
+    .sd-cards .score-detail-table .sd-change.score-change-positive { background: rgba(82, 196, 26, 0.1); }
+    .sd-cards .score-detail-table .sd-change.score-change-negative { background: rgba(255, 77, 79, 0.09); }
+    .sd-cards .score-detail-table .sd-change.score-change-positive::before,
+    .sd-cards .score-detail-table .sd-change.score-change-negative::before { content: none; }
+    .sd-cards .score-detail-table .sd-mob { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+    .sd-cards .score-detail-table .sd-desk { display: none; }
+    .sd-cards .score-detail-table .sd-chg { font-family: var(--font-en); font-size: 0.98rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .sd-cards .score-detail-table .sd-change.score-change-positive .sd-chg { color: #237804; }
+    .sd-cards .score-detail-table .sd-change.score-change-negative .sd-chg { color: #cf1322; }
+    .sd-cards .score-detail-table .sd-raw { font-family: var(--font-cn); font-size: 0.66rem; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+    .dark-mode .sd-cards .score-detail-table .sd-res.result-win { color: #73d13d; background: rgba(115, 209, 61, 0.14); }
+    .dark-mode .sd-cards .score-detail-table .sd-res.result-loss { color: #ff7875; background: rgba(255, 120, 117, 0.12); }
+    .dark-mode .sd-cards .score-detail-table .sd-res.result-draw { color: #f5c542; background: rgba(245, 197, 66, 0.12); }
+    .dark-mode .sd-cards .score-detail-table .sd-change.score-change-positive { background: rgba(115, 209, 61, 0.12); }
+    .dark-mode .sd-cards .score-detail-table .sd-change.score-change-negative { background: rgba(255, 120, 117, 0.12); }
+    .dark-mode .sd-cards .score-detail-table .sd-change.score-change-positive .sd-chg { color: #73d13d; }
+    .dark-mode .sd-cards .score-detail-table .sd-change.score-change-negative .sd-chg { color: #ff7875; }
+
+    .sd-cards .score-detail-table tbody tr.sd-empty { display: block; padding: 0; border: none; box-shadow: none; background: transparent; }
+    .sd-cards .score-detail-table tbody tr.sd-empty td { text-align: center; padding: 28px 12px; color: var(--text-muted); font-size: 0.82rem; }
+    @keyframes sdSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+    @keyframes sdRowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}
+
+@media (max-width: 480px) {
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal.sd-cards { height: 90vh !important; max-height: 90vh !important; border-radius: 18px 18px 0 0; }
+    .modal-overlay.sd-sheet .modal-content.score-detail-modal.sd-cards::before { border-radius: 18px 18px 0 0; }
+    .sd-cards .score-detail-table-wrapper { padding: 8px 10px 12px; }
+    .sd-cards .score-detail-table tbody tr { padding: 11px 12px 11px 10px; column-gap: 8px; row-gap: 7px; }
+    .sd-cards .score-detail-table .sd-date { font-size: 0.84rem; }
+    .sd-cards .score-detail-table .sd-opp { font-size: 0.88rem; }
+    .sd-cards .score-detail-table .sd-chg { font-size: 0.94rem; }
+    .modal-content.score-detail-modal.sd-cards.is-compact { max-height: 90vh !important; }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+    .modal-overlay.sd-sheet.active .modal-content.score-detail-modal.sd-cards,
+    .modal-overlay.active .sd-cards .score-detail-table tbody tr { animation: none !important; }
 }
 
 /* 小型平板 / 横屏手机 */
@@ -3925,7 +4071,7 @@ a.hero-ball::before {
    CSS 控制两套 DOM 显隐；桌面布局（>768px）不受影响
    ======================================== */
 /* 桌面隐藏移动专属容器 */
-.mrank-deck, .mrank-hero, .mrank-node-bar, .mrank-list-head, .mrank-board { display: none !important; }
+.mrank-deck, .mrank-hero, .mrank-time, .mrank-list-head, .mrank-board { display: none !important; }
 /* 桌面分区头（原内联样式类化，值不变） */
 .ranking-section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
 .rank-header-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
@@ -3953,11 +4099,34 @@ a.hero-ball::before {
 .sheet-body .time-node-item { width: 100%; border: none; border-radius: var(--radius-sm); justify-content: flex-start; text-align: left; padding: 11px 14px; }
 .sheet-body .time-node-item .node-dot { display: inline-block; }
 .sheet-body .season-node-list { display: flex; flex-direction: column; gap: 2px; }
+/* 当前节点：左侧强调条 + 勾选，打开抽屉时逐条浮现（--mrank-i 由 mrankBuildNodeSheet 写入） */
+.sheet-body .time-node-item { position: relative; }
+.sheet-body .time-node-item.active::before {
+    content: ''; position: absolute; left: 4px; top: 9px; bottom: 9px; width: 3px;
+    border-radius: 2px; background: var(--primary-blue);
+    animation: mrankBarIn 0.3s ease both;
+}
+.sheet-body .time-node-item.initial-node.active::before { background: var(--accent-gold); }
+.sheet-body .time-node-item.realtime-node.active::before { background: var(--accent-green); }
+.mrank-node-check {
+    margin-left: 6px; font-size: 0.68rem; color: var(--primary-blue);
+    animation: mrankCheckIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sheet-body .time-node-item.initial-node .mrank-node-check { color: var(--accent-gold); }
+.sheet-body .time-node-item.realtime-node .mrank-node-check { color: var(--accent-green); }
+.sheet-overlay.active .sheet-body .time-node-item {
+    animation: mrankSheetItemIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--mrank-i, 0) * 16ms);
+}
+@keyframes mrankSheetItemIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes mrankBarIn { from { transform: scaleY(0.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mrankCheckIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 768px) {
     /* ---- 显隐切换 ---- */
     .mrank-hero { display: block !important; }
-    .mrank-node-bar { display: flex !important; }
+    .mrank-time { display: block !important; }
+    .mrank-time.is-empty { display: none !important; }
     .mrank-deck { display: flex !important; flex-direction: column; gap: 12px; margin-bottom: 12px; }
     .mrank-list-head { display: flex !important; }
     .mrank-board { display: flex !important; flex-direction: column; gap: 9px; }
@@ -3995,6 +4164,9 @@ a.hero-ball::before {
     }
     /* hero 内导出菜单保持浅色（浮层可读性优先），向下弹出 */
     .mrank-hero .export-menu { top: calc(100% + 6px); bottom: auto; }
+    /* 导出图片整组靠右：换行后独占一行并贴住卡片右侧，下拉向左展开时不会越过卡片边缘 */
+    .mrank-hero-actions > .export-split:last-child { margin-left: auto; }
+    .mrank-hero-actions > .export-split:last-child .export-menu { right: 0; left: auto; }
 
     /* ---- 页面骨架收紧（page-hero 隐藏后须自行让出 fixed 导航的高度；section-header 由 hero 承担） ---- */
     .ranking-main-section { padding-top: calc(var(--nav-height) + 12px); padding-bottom: 48px; }
@@ -4023,22 +4195,141 @@ a.hero-ball::before {
     .mrank-search-clear { display: none; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border: none; border-radius: 50%; background: var(--bg-lighter); color: var(--text-secondary); font-size: 0.72rem; cursor: pointer; align-items: center; justify-content: center; }
     .mrank-search input:not(:placeholder-shown) ~ .mrank-search-clear { display: flex; }
 
-    /* ---- 节点选择条（亚运 Select discipline 同款：白底圆角条 + 右箭头） ---- */
-    .mrank-node-bar {
-        display: flex; align-items: center; gap: 10px;
-        width: 100%; padding: 13px 16px;
-        border: 1px solid var(--border-color); border-radius: 13px;
-        background: var(--bg-white); color: var(--text-primary);
-        font-family: var(--font-cn); font-size: 0.92rem; font-weight: 600;
-        cursor: pointer; box-shadow: var(--shadow-sm);
-        transition: border-color var(--transition-fast), background var(--transition-fast);
+    /* ---- 时间机器：当前节点头行 + 横向时间轴（全部节点直选，滑动胶囊指示器） ---- */
+    .mrank-time {
+        position: relative;
+        margin: 0 0 14px;
+        padding: 0 0 10px;
+        background: var(--bg-white);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
     }
-    .mrank-node-bar:active { background: var(--bg-lighter); }
-    .mrank-node-bar:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
-    .mrank-node-bar-label { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mrank-node-bar i { color: var(--text-muted); font-size: 0.78rem; transition: transform var(--transition-fast); }
-    .mrank-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-green); display: none; flex-shrink: 0; }
-    .mrank-node-bar.is-live .mrank-live-dot { display: block; animation: pulse-dot 2s ease-in-out infinite; }
+    .mrank-time-head {
+        display: flex; align-items: center; gap: 8px;
+        padding: 11px 14px 7px 16px;
+    }
+    .mrank-time-live-dot {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--accent-green); flex-shrink: 0; display: none;
+    }
+    .mrank-time.is-live .mrank-time-live-dot { display: block; animation: pulse-dot 2s ease-in-out infinite; }
+    .mrank-time-label {
+        min-width: 0; flex: 0 1 auto;
+        font-family: var(--font-cn); font-size: 0.88rem; font-weight: 700;
+        color: var(--text-primary); font-variant-numeric: tabular-nums;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .mrank-time-label.is-swap { animation: mrankLabelIn 0.3s ease both; }
+    .mrank-time-count {
+        flex: 0 0 auto;
+        font-family: var(--font-en); font-size: 0.68rem; font-weight: 600;
+        color: var(--text-muted); background: var(--bg-lighter);
+        padding: 2px 7px; border-radius: 999px; font-variant-numeric: tabular-nums;
+    }
+    .mrank-time-all {
+        margin-left: auto;
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 5px 4px 5px 8px; border: none; border-radius: 8px;
+        background: transparent; color: var(--primary-blue);
+        font-family: var(--font-cn); font-size: 0.7rem; font-weight: 600;
+        white-space: nowrap; cursor: pointer;
+        transition: background 0.2s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .mrank-time-all i { font-size: 0.66rem; }
+    .mrank-time-all:hover { background: var(--primary-pale); }
+    .mrank-time-all:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+    .dark-mode .mrank-time-all { color: var(--primary-light); }
+
+    .mrank-rail {
+        position: relative;
+        display: flex; align-items: center; gap: 4px;
+        overflow-x: auto; overflow-y: hidden;
+        /* 左右留出比渐隐更宽的余量，胶囊在两端也能露出完整圆头 */
+        padding: 4px 22px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+    }
+    .mrank-rail::-webkit-scrollbar { display: none; }
+    .mrank-rail-ind {
+        position: absolute; top: 4px; left: 0;
+        width: 58px; height: 34px;
+        /* 半径按高度的圆头，配合下面的胶囊高度得到标准胶囊形 */
+        border-radius: 999px;
+        /* 与上方单打/双打分段控件的选中态同一套颜色 */
+        background: var(--primary-blue);
+        opacity: 0; pointer-events: none;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.2s ease;
+    }
+    .mrank-rail-ind.ready { opacity: 1; }
+    .mrank-rail-ind.is-traveling { will-change: transform, width; }
+    .mrank-chip {
+        position: relative; z-index: 1;
+        flex: 0 0 auto;
+        display: inline-flex; align-items: center; gap: 5px;
+        height: 34px; padding: 0 12px;
+        border: none; border-radius: 999px;
+        background: transparent; color: var(--text-secondary);
+        font-family: var(--font-cn); font-size: 0.78rem; font-weight: 600;
+        font-variant-numeric: tabular-nums; letter-spacing: 0.01em;
+        white-space: nowrap; cursor: pointer;
+        transition: color 0.24s ease, transform 0.18s ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .mrank-chip.active { color: #fff; font-weight: 700; }
+    .mrank-chip:active { transform: scale(0.94); }
+    .mrank-chip:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+    .mrank-chip-lb { display: inline-block; }
+    .mrank-chip.active .mrank-chip-lb {
+        animation: mrankChipPop 0.44s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+    }
+    .mrank-chip-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-gold); }
+    .mrank-chip.is-live .mrank-chip-dot { background: var(--accent-green); }
+    .mrank-chip.active .mrank-chip-dot { animation: mrankDotRing 0.44s ease-out both; }
+
+    .mrank-rail-season {
+        flex: 0 0 auto;
+        display: inline-flex; align-items: center;
+        height: 34px; padding: 0 2px 0 6px;
+        color: var(--text-muted);
+        font-family: var(--font-en); font-size: 0.6rem; font-weight: 700;
+        letter-spacing: 0.08em; text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .mrank-rail-season::before {
+        content: ''; width: 1px; height: 12px; margin-right: 6px;
+        background: var(--border-color);
+    }
+
+    /* 胶囊动效：选中文字回弹 / 圆点扩散 */
+    @keyframes mrankChipPop {
+        0% { transform: translateY(1px) scale(0.9); }
+        55% { transform: scale(1.04); }
+        100% { transform: none; }
+    }
+    @keyframes mrankDotRing {
+        0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.65); }
+        100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
+    }
+
+    /* 切换节点时榜单卡片按方向滑入（--mrank-i 由 mrankAnimateBoard 写入） */
+    .mrank-board.mrank-swap .mrank-card {
+        animation: mrankCardNext 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: calc(var(--mrank-i, 0) * 16ms);
+    }
+    .mrank-board.mrank-swap[data-mrank-dir="prev"] .mrank-card { animation-name: mrankCardPrev; }
+    .mrank-board.mrank-swap .mrank-empty { animation: mrankCardNext 0.3s ease both; }
+    .mrank-board.mrank-swap[data-mrank-dir="prev"] .mrank-empty { animation-name: mrankCardPrev; }
+    @keyframes mrankCardNext { from { opacity: 0; transform: translate3d(14px, 6px, 0); } to { opacity: 1; transform: none; } }
+    @keyframes mrankCardPrev { from { opacity: 0; transform: translate3d(-14px, 6px, 0); } to { opacity: 1; transform: none; } }
+    @keyframes mrankLabelIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 
     /* ---- 列头行（亚运 Rk / NOC / 奖牌列 同位；列头即排序触发） ---- */
     /* 内边距与卡行（.mrank-head 14/16px）一致，列才能纵向对齐 */
@@ -4120,10 +4411,21 @@ a.hero-ball::before {
     .mrank-stat, .mrank-pts { font-size: 0.74rem; }
     .mrank-pts { font-size: 0.86rem; }
     .mrank-col-sort { font-size: 0.6rem; }
+    /* 超窄屏把「全部节点」收成图标（无障碍名仍完整），给节点日期让出空间 */
+    .mrank-time-all { padding: 7px; min-width: 28px; min-height: 28px; justify-content: center; }
+    .mrank-time-all span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .sheet-overlay, .sheet-panel, .mrank-x { transition: none !important; }
+    .sheet-overlay, .sheet-panel, .mrank-x,
+    .mrank-rail-ind, .mrank-chip { transition: none !important; }
+    .mrank-board.mrank-swap .mrank-card, .mrank-board.mrank-swap .mrank-empty,
+    .mrank-time-label.is-swap, .sheet-overlay.active .sheet-body .time-node-item,
+    .sheet-body .time-node-item.active::before, .mrank-node-check,
+    .mrank-rail-ind.is-traveling::after, .mrank-chip.active .mrank-chip-lb,
+    .mrank-chip.active .mrank-chip-dot,
+    .modal-overlay.active .modal-content.score-detail-modal,
+    .modal-overlay.active .score-detail-table tbody tr { animation: none !important; }
 }
 
 /* ============================================================

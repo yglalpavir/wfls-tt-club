@@ -156,10 +156,11 @@ const i18n = {
         rank_export_btn: "导出图片", rank_export_gen: "生成于", rank_export_fail: "图片导出失败，请重试",
         export_gen: "生成于", img_export_fail: "图片导出失败，请重试", detail_export_btn: "导出图片",
         rank_export_delta_ref: "积分/排名变化对比：{date}", rank_export_menu_all: "导出全部", rank_export_menu_top12: "导出前12名", rank_export_top_sub: "前{n}名", rank_export_topn_prefix: "导出前", rank_export_topn_suffix: "名", rank_export_menu_go: "导出", rank_export_menu_invalid: "请输入有效的名次（正整数）",
-        score_detail_title: "积分明细", score_col_date: "日期", score_col_type: "类型", score_col_opponent: "对手", score_col_result: "结果", score_col_score: "比分", score_col_score_before: "赛前积分", score_col_change: "积分变动", score_col_score_after: "赛后积分", score_result_win: "胜", score_result_loss: "负", score_result_draw: "平",
+        score_detail_title: "积分明细", score_col_date: "日期", score_col_type: "类型", score_col_opponent: "对手", score_col_result: "结果", score_col_score: "比分", score_col_score_before: "赛前积分", score_col_change: "积分变动", score_col_score_after: "赛后积分", score_result_win: "胜", score_result_loss: "负", score_result_draw: "平", score_lb_before: "赛前", score_lb_after: "赛后", score_raw_short: "产生",
         rank_mode_singles: "单打", rank_mode_doubles: "双打", rank_doubles_empty: "暂无双打记录，录入双打比赛后此处将生成组合积分榜",
         mrank_search_ph: "搜索成员", mrank_sort_title: "排序方式", mrank_no_result: "没有匹配的成员", mrank_close: "关闭", mrank_expand_detail: "查看积分明细",
         mrank_c_m: "场次", mrank_c_w: "胜率", mrank_c_pc: "变化", mrank_c_p: "积分",
+        mrank_all_nodes: "全部节点", mrank_rail_live: "实时", mrank_rail_initial: "期初", mrank_node_aria: "{label} · {n}人",
         pp_doubles_title: "双打战绩", pp_doubles_partner: "搭档", pp_doubles_summary: "双打共 {n} 场，胜 {w} 场，胜率 {r}%",
         tag_match: "赛事", tag_training: "训练", tag_notice: "公告", tag_event: "活动", tag_daily: "日常", tag_upcoming: "即将开始", tag_result: "比赛结果", tag_live: "进行中",
         filter_all: "全部",
@@ -419,11 +420,12 @@ const i18n = {
         nav_aria_search: "搜索", nav_aria_theme: "切换主题", nav_aria_lang: "切换语言", nav_aria_menu: "菜单",
         wtt_win: "胜",
         /* ---- 事件类型词典（显示层；数据键保持中文） ---- */
-        ev_normal: "普通", ev_ranked: "排位赛", ev_challenge: "挑战赛", ev_school_league: "校乒联赛", ev_top12: "十二强赛", ev_school_team: "校乒赛团体", ev_school_singles: "校乒赛单打", ev_doubles: "双打", ev_selection: "校队选拔",
+        ev_normal: "普通", ev_ranked: "排位赛", ev_challenge: "挑战赛", ev_school_league: "校乒联赛", ev_top12: "十二强赛", ev_school_team: "校乒赛团体", ev_school_singles: "校乒赛单打", ev_doubles: "双打", ev_selection: "校队选拔", ev_no_count: "不计分",
         /* ---- WTT 赛事类型词典 ---- */
         wtt_ev_tleague: "T联赛", wtt_ev_ittf_open: "ittf公开赛", wtt_ev_ittf_regular: "ittf常规赛", wtt_ev_ittf_platinum: "ittf白金赛", wtt_ev_worlds: "世乒赛", wtt_ev_worlds_team: "世乒赛团体", wtt_ev_worldcup: "世界杯", wtt_ev_worldcup_team: "世界杯团体", wtt_ev_csl: "乒超联赛", wtt_ev_asiad: "亚运会", wtt_ev_asiad_team: "亚运会团体", wtt_ev_alljapan: "全日锦", wtt_ev_nationalgames: "全运会", wtt_ev_nationals: "全锦赛", wtt_ev_champions: "冠军赛", wtt_ev_grandsmash: "大满贯", wtt_ev_olympics: "奥运会", wtt_ev_olympics_team: "奥运会团体", wtt_ev_challenge_reg: "常规挑战赛", wtt_ev_dfbpokal: "德国杯", wtt_ev_bundesliga: "德甲联赛", wtt_ev_bundesliga_final: "德甲联赛决赛", wtt_ev_bundesliga_semi: "德甲联赛半决赛", wtt_ev_finals: "总决赛", wtt_ev_feeder: "支线赛", wtt_ev_euroleague_team: "欧冠团体", wtt_ev_continental_cup: "洲杯赛", wtt_ev_continental_champs: "洲锦赛", wtt_ev_continental_team: "洲锦赛团体", wtt_ev_star: "球星挑战赛", wtt_ev_france_proa: "法国甲级联赛", wtt_ev_sweden_allsv: "瑞典甲级联赛",
         /* ---- 赛季标签词典（按 seasons.json id/label 查；label 是引擎 join key 不可改） ---- */
         season_2026_spring: "2026年春季学期", season_2026_summer: "2026年暑假", season_2026_autumn: "2026年秋季学期",
+        season_short_2026_spring: "2026 春", season_short_2026_summer: "2026 夏", season_short_2026_autumn: "2026 秋",
         /* ---- 球员标签 / 荣誉词典 ---- */
         ptag_school_team: "校队成员", ptag_grand_slam: "大满贯", ptag_pres_2627: "26-27年社长", ptag_vp_2627: "26-27年副社长", ptag_pres_2526: "25-26年社长", ptag_vp_2526: "25-26年副社长", ptag_vp_2425: "24-25年副社长", ptag_penholder1: "校一直板", ptag_penholder2: "校二直板",
         phonor_s25_singles_1: "校乒赛2025单打冠军", phonor_s26_singles_1: "校乒赛2026单打冠军", phonor_s26_singles_2: "校乒赛2026单打亚军", phonor_s26_singles_3: "校乒赛2026单打季军", phonor_s26_team_1: "校乒赛2026团体冠军", phonor_s26_team_2: "校乒赛2026团体亚军", phonor_s26_team_3: "校乒赛2026团体季军", phonor_s25_team_3: "校乒赛2025团体季军",
@@ -858,10 +860,11 @@ const i18n = {
         rank_export_btn: "Save Image", rank_export_gen: "Generated", rank_export_fail: "Image export failed. Please try again.",
         export_gen: "Generated", img_export_fail: "Image export failed. Please try again.", detail_export_btn: "Save Image",
         rank_export_delta_ref: "Point/rank changes vs. {date}", rank_export_menu_all: "Export All", rank_export_menu_top12: "Export Top 12", rank_export_top_sub: "Top {n}", rank_export_topn_prefix: "Top", rank_export_topn_suffix: "", rank_export_menu_go: "Export", rank_export_menu_invalid: "Please enter a valid rank (positive integer)",
-        score_detail_title: "Score Details", score_col_date: "Date", score_col_type: "Type", score_col_opponent: "Opponent", score_col_result: "Result", score_col_score: "Score", score_col_score_before: "Before", score_col_change: "Change", score_col_score_after: "After", score_result_win: "Win", score_result_loss: "Loss", score_result_draw: "Draw",
+        score_detail_title: "Score Details", score_col_date: "Date", score_col_type: "Type", score_col_opponent: "Opponent", score_col_result: "Result", score_col_score: "Score", score_col_score_before: "Before", score_col_change: "Change", score_col_score_after: "After", score_result_win: "Win", score_result_loss: "Loss", score_result_draw: "Draw", score_lb_before: "Before", score_lb_after: "After", score_raw_short: "Raw",
         rank_mode_singles: "Singles", rank_mode_doubles: "Doubles", rank_doubles_empty: "No doubles matches yet — the doubles standings will appear once matches are recorded",
         mrank_search_ph: "Search members", mrank_sort_title: "Sort by", mrank_no_result: "No matching members", mrank_close: "Close", mrank_expand_detail: "View points detail",
         mrank_c_m: "MP", mrank_c_w: "Win%", mrank_c_pc: "Chg", mrank_c_p: "Pts",
+        mrank_all_nodes: "All nodes", mrank_rail_live: "Live", mrank_rail_initial: "Start", mrank_node_aria: "{label} · {n} players",
         pp_doubles_title: "Doubles Record", pp_doubles_partner: "Partner", pp_doubles_summary: "{n} doubles matches, {w} wins ({r}% win rate)",
         tag_match: "Match", tag_training: "Training", tag_notice: "Notice", tag_event: "Event", tag_daily: "Daily", tag_upcoming: "Upcoming", tag_result: "Result", tag_live: "Live",
         filter_all: "All",
@@ -1121,11 +1124,12 @@ const i18n = {
         nav_aria_search: "Search", nav_aria_theme: "Toggle theme", nav_aria_lang: "Switch language", nav_aria_menu: "Menu",
         wtt_win: "Wins",
         /* ---- Event type dictionary (display layer; data keys stay Chinese) ---- */
-        ev_normal: "Normal", ev_ranked: "Ranked", ev_challenge: "Challenge", ev_school_league: "School League", ev_top12: "Top-12", ev_school_team: "School Championship · Team", ev_school_singles: "School Championship · Singles", ev_doubles: "Doubles", ev_selection: "Team Trials",
+        ev_normal: "Normal", ev_ranked: "Ranked", ev_challenge: "Challenge", ev_school_league: "School League", ev_top12: "Top-12", ev_school_team: "School Championship · Team", ev_school_singles: "School Championship · Singles", ev_doubles: "Doubles", ev_selection: "Team Trials", ev_no_count: "Non-scoring",
         /* ---- WTT event type dictionary ---- */
         wtt_ev_tleague: "T.League", wtt_ev_ittf_open: "ITTF Open", wtt_ev_ittf_regular: "ITTF Regular", wtt_ev_ittf_platinum: "ITTF Platinum", wtt_ev_worlds: "World Championships", wtt_ev_worlds_team: "World Team Championships", wtt_ev_worldcup: "World Cup", wtt_ev_worldcup_team: "World Team Cup", wtt_ev_csl: "Chinese Super League", wtt_ev_asiad: "Asian Games", wtt_ev_asiad_team: "Asian Games Team", wtt_ev_alljapan: "All-Japan Championships", wtt_ev_nationalgames: "National Games", wtt_ev_nationals: "National Championships", wtt_ev_champions: "WTT Champions", wtt_ev_grandsmash: "Grand Smash", wtt_ev_olympics: "Olympic Games", wtt_ev_olympics_team: "Olympic Team Event", wtt_ev_challenge_reg: "Regular Challenge", wtt_ev_dfbpokal: "German Cup", wtt_ev_bundesliga: "Bundesliga", wtt_ev_bundesliga_final: "Bundesliga Finals", wtt_ev_bundesliga_semi: "Bundesliga Semifinals", wtt_ev_finals: "WTT Finals", wtt_ev_feeder: "WTT Feeder", wtt_ev_euroleague_team: "European Champions League", wtt_ev_continental_cup: "Continental Cup", wtt_ev_continental_champs: "Continental Championships", wtt_ev_continental_team: "Continental Team Championships", wtt_ev_star: "WTT Star Contender", wtt_ev_france_proa: "French Pro A", wtt_ev_sweden_allsv: "Swedish Allsvenskan",
         /* ---- Season label dictionary (keyed by seasons.json id/label; label is a load-bearing join key) ---- */
         season_2026_spring: "Spring 2026 Semester", season_2026_summer: "Summer 2026", season_2026_autumn: "Autumn 2026 Semester",
+        season_short_2026_spring: "Spring '26", season_short_2026_summer: "Summer '26", season_short_2026_autumn: "Fall '26",
         /* ---- Player tag / honor dictionary ---- */
         ptag_school_team: "School Team Member", ptag_grand_slam: "Grand Slam", ptag_pres_2627: "2026-27 President", ptag_vp_2627: "2026-27 Vice President", ptag_pres_2526: "2025-26 President", ptag_vp_2526: "2025-26 Vice President", ptag_vp_2425: "2024-25 Vice President", ptag_penholder1: "School No.1 Penholder", ptag_penholder2: "School No.2 Penholder",
         phonor_s25_singles_1: "2025 School Championship Singles Champion", phonor_s26_singles_1: "2026 School Championship Singles Champion", phonor_s26_singles_2: "2026 School Championship Singles Runner-up", phonor_s26_singles_3: "2026 School Championship Singles Third Place", phonor_s26_team_1: "2026 School Championship Team Champion", phonor_s26_team_2: "2026 School Championship Team Runner-up", phonor_s26_team_3: "2026 School Championship Team Third Place", phonor_s25_team_3: "2025 School Championship Team Third Place",
@@ -1633,9 +1637,10 @@ function getNodeDisplayLabel(n) {
 }
 
 /* ===================== i18n 显示层 helper（数据键保持中文，仅显示翻译） ===================== */
-const EVENT_TYPE_KEY_MAP = { '普通': 'ev_normal', '排位赛': 'ev_ranked', '挑战赛': 'ev_challenge', '校乒联赛': 'ev_school_league', '十二强赛': 'ev_top12', '校乒赛团体': 'ev_school_team', '校乒赛单打': 'ev_school_singles', '双打': 'ev_doubles', '校队选拔': 'ev_selection', '比赛结果加分': 'score_type_bonus' };
+const EVENT_TYPE_KEY_MAP = { '普通': 'ev_normal', '排位赛': 'ev_ranked', '挑战赛': 'ev_challenge', '校乒联赛': 'ev_school_league', '十二强赛': 'ev_top12', '校乒赛团体': 'ev_school_team', '校乒赛单打': 'ev_school_singles', '双打': 'ev_doubles', '校队选拔': 'ev_selection', '不计分': 'ev_no_count', '比赛结果加分': 'score_type_bonus' };
 const WTT_EVENT_TYPE_KEY_MAP = { 'T联赛': 'wtt_ev_tleague', 'ittf公开赛': 'wtt_ev_ittf_open', 'ittf常规赛': 'wtt_ev_ittf_regular', 'ittf白金赛': 'wtt_ev_ittf_platinum', '世乒赛': 'wtt_ev_worlds', '世乒赛团体': 'wtt_ev_worlds_team', '世界杯': 'wtt_ev_worldcup', '世界杯团体': 'wtt_ev_worldcup_team', '乒超联赛': 'wtt_ev_csl', '亚运会': 'wtt_ev_asiad', '亚运会团体': 'wtt_ev_asiad_team', '全日锦': 'wtt_ev_alljapan', '全运会': 'wtt_ev_nationalgames', '全锦赛': 'wtt_ev_nationals', '冠军赛': 'wtt_ev_champions', '大满贯': 'wtt_ev_grandsmash', '奥运会': 'wtt_ev_olympics', '奥运会团体': 'wtt_ev_olympics_team', '常规挑战赛': 'wtt_ev_challenge_reg', '德国杯': 'wtt_ev_dfbpokal', '德甲联赛': 'wtt_ev_bundesliga', '德甲联赛决赛': 'wtt_ev_bundesliga_final', '德甲联赛半决赛': 'wtt_ev_bundesliga_semi', '总决赛': 'wtt_ev_finals', '支线赛': 'wtt_ev_feeder', '欧冠团体': 'wtt_ev_euroleague_team', '洲杯赛': 'wtt_ev_continental_cup', '洲锦赛': 'wtt_ev_continental_champs', '洲锦赛团体': 'wtt_ev_continental_team', '球星挑战赛': 'wtt_ev_star', '法国甲级联赛': 'wtt_ev_france_proa', '瑞典甲级联赛': 'wtt_ev_sweden_allsv', '比赛结果加分': 'score_type_bonus' };
 const SEASON_KEY_MAP = { '2026-spring': 'season_2026_spring', '2026-summer': 'season_2026_summer', '2026-autumn': 'season_2026_autumn', '2026年春季学期': 'season_2026_spring', '2026年暑假': 'season_2026_summer', '2026年秋季学期': 'season_2026_autumn' };
+const SEASON_SHORT_KEY_MAP = { '2026-spring': 'season_short_2026_spring', '2026-summer': 'season_short_2026_summer', '2026-autumn': 'season_short_2026_autumn', '2026年春季学期': 'season_short_2026_spring', '2026年暑假': 'season_short_2026_summer', '2026年秋季学期': 'season_short_2026_autumn' };
 const PLAYER_TAG_KEY_MAP = { '校队成员': 'ptag_school_team', '大满贯': 'ptag_grand_slam', '26-27年社长': 'ptag_pres_2627', '26-27年副社长': 'ptag_vp_2627', '25-26年社长': 'ptag_pres_2526', '25-26年副社长': 'ptag_vp_2526', '24-25年副社长': 'ptag_vp_2425', '校一直板': 'ptag_penholder1', '校二直板': 'ptag_penholder2' };
 const PLAYER_HONOR_KEY_MAP = { '校乒赛2025单打冠军': 'phonor_s25_singles_1', '校乒赛2026单打冠军': 'phonor_s26_singles_1', '校乒赛2026单打亚军': 'phonor_s26_singles_2', '校乒赛2026单打季军': 'phonor_s26_singles_3', '校乒赛2026团体冠军': 'phonor_s26_team_1', '校乒赛2026团体亚军': 'phonor_s26_team_2', '校乒赛2026团体季军': 'phonor_s26_team_3', '校乒赛2025团体季军': 'phonor_s25_team_3' };
 /* 按映射表解析显示文本：英文模式查字典，缺失回退原文（优雅降级，不显示 key） */
@@ -1649,6 +1654,12 @@ function i18nMapped(map, value) {
 function eventTypeLabel(v) { return i18nMapped(EVENT_TYPE_KEY_MAP, v); }
 function wttEventTypeLabel(v) { return i18nMapped(WTT_EVENT_TYPE_KEY_MAP, v); }
 function seasonLabel(v) { return i18nMapped(SEASON_KEY_MAP, v); }
+/* 赛季短标签（时间轴滑轨的分组标记）：中英文都查字典，缺失才回退完整赛季名 */
+function seasonShortLabel(v) {
+    const k = SEASON_SHORT_KEY_MAP[v];
+    const L = i18n[currentLang] || {};
+    return (k && L[k] != null) ? L[k] : seasonLabel(v);
+}
 function playerTagLabel(v) { return i18nMapped(PLAYER_TAG_KEY_MAP, v); }
 function playerHonorLabel(v) { return i18nMapped(PLAYER_HONOR_KEY_MAP, v); }
 /* 球员职务 / 简介：players.json 可带 role_en / description_en 同级字段，英文模式优先 */

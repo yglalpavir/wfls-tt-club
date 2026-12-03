@@ -33,13 +33,27 @@ document.addEventListener('keydown', handleScoreDetailTrigger);
 
 function showScoreDetail(playerName, snapshotDate) {
     if (!scoreDetailModal || !scoreDetailBody) return;
+    /* 社团排名弹窗在移动端用卡片式账单；WTT 弹窗共用同一套标记，故样式挂在 .sd-cards 上 */
+    const sdCard = scoreDetailModal.querySelector('.score-detail-modal');
+    if (sdCard) sdCard.classList.add('sd-cards');
+    /* 移动端把弹窗做成底部抽屉（样式仅在 ≤768px 生效；桌面观感不变） */
+    scoreDetailModal.classList.add('sd-sheet');
     currentScoreContext = { player: playerName, snapshotDate: snapshotDate || (rankingTimeline[currentTimeIndex]?.time || '') };
-    scoreDetailTitle.textContent = `${playerDisplayName(playerName)} - ${i18n[currentLang].score_detail_title}（${getNodeDisplayLabel(rankingTimeline[currentTimeIndex])}）`;
+    const nodeLabel = getNodeDisplayLabel(rankingTimeline[currentTimeIndex]);
+    scoreDetailTitle.innerHTML = `<span class="sd-title-name">${escapeHtml(playerDisplayName(playerName))}</span><span class="sd-title-sep"> - </span><span class="sd-title-meta">${escapeHtml(`${i18n[currentLang].score_detail_title}（${nodeLabel}）`)}</span>`;
     renderScoreDetail();
     adjustModalSize();
     openModal(scoreDetailModal);
 }
-function adjustModalSize() { if (!scoreDetailModal) return; scoreDetailModal.classList.remove('content-fit'); setTimeout(() => { const tw = scoreDetailModal.querySelector('.score-detail-table-wrapper'), tb = scoreDetailModal.querySelector('.score-detail-table'); if (tw && tb && tb.scrollWidth <= tw.clientWidth + 2 && tb.scrollHeight <= tw.clientHeight + 2) scoreDetailModal.classList.add('content-fit'); }, 100); }
+function adjustModalSize() {
+    if (!scoreDetailModal) return;
+    const card = scoreDetailModal.querySelector('.score-detail-modal');
+    if (card) card.classList.remove('is-compact');
+    // 移动端明细是卡片列表，固定占视口，不做内容自适应（否则宽度会被卡片内容撑缩）
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) { scoreDetailModal.classList.remove('content-fit'); return; }
+    scoreDetailModal.classList.remove('content-fit');
+    setTimeout(() => { const tw = scoreDetailModal.querySelector('.score-detail-table-wrapper'), tb = scoreDetailModal.querySelector('.score-detail-table'); if (tw && tb && tb.scrollWidth <= tw.clientWidth + 2 && tb.scrollHeight <= tw.clientHeight + 2) scoreDetailModal.classList.add('content-fit'); }, 100);
+}
 
 function renderScoreDetail() {
     if (!scoreDetailBody) return;
@@ -74,7 +88,17 @@ function renderScoreDetailReplay(player, snapshotDate) {
     );
     records.sort((a, b) => a['日期'].localeCompare(b['日期']));
 
-    if (!records.length) { toggleScoreDetailScoreCol(false); scoreDetailBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;">${i18n[currentLang].rank_no_records}</td></tr>`; setTimeout(() => { if (scoreDetailModal) scoreDetailModal.classList.add('content-fit'); }, 100); return; }
+    if (!records.length) {
+        toggleScoreDetailScoreCol(false);
+        scoreDetailBody.innerHTML = `<tr class="sd-empty"><td colspan="7">${i18n[currentLang].rank_no_records}</td></tr>`;
+        setTimeout(() => {
+            if (!scoreDetailModal) return;
+            const card = scoreDetailModal.querySelector('.score-detail-modal');
+            if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) { if (card) card.classList.add('is-compact'); }
+            else scoreDetailModal.classList.add('content-fit');
+        }, 100);
+        return;
+    }
 
     // 从赛季初始积分开始计算
     const scores = { ...seasonStartScores };
@@ -120,8 +144,11 @@ function renderScoreDetailReplay(player, snapshotDate) {
     recordsWithScores.reverse();
     const hasScore = recordsWithScores.some(r => !r.isBonus && (r.score || (r.games && r.games.length)));
     toggleScoreDetailScoreCol(hasScore);
-    scoreDetailBody.innerHTML = recordsWithScores.map(r => {
-        if (r.isBonus) { const cc = r.decayedChange >= 0 ? 'score-change-positive' : 'score-change-negative'; const sign = r.decayedChange >= 0 ? '+' : ''; return `<tr><td>${escapeHtml(r.date)}</td><td>${escapeHtml(eventTypeLabel(r.type))}</td><td>-</td><td class="result-win">${i18n[currentLang].rank_add_short}</td>${hasScore ? '<td></td>' : ''}<td>${r.scoreBefore.toFixed(1)}</td><td class="${cc}">${sign}${r.decayedChange.toFixed(1)}</td><td>${r.scoreAfter.toFixed(1)}</td></tr>`; }
+    scoreDetailBody.innerHTML = recordsWithScores.map((r, i) => {
+        const stagger = ` style="--sd-i:${Math.min(i, 10)}"`;
+        const lbBefore = `<span class="sd-lb">${i18n[currentLang].score_lb_before}</span>`;
+        const lbAfter = `<span class="sd-lb">${i18n[currentLang].score_lb_after}</span>`;
+        if (r.isBonus) { const cc = r.decayedChange >= 0 ? 'score-change-positive' : 'score-change-negative'; const sign = r.decayedChange >= 0 ? '+' : ''; return `<tr class="sd-row sd-bonus"${stagger}><td class="sd-date">${escapeHtml(r.date)}</td><td class="sd-type">${escapeHtml(eventTypeLabel(r.type))}</td><td class="sd-opp">-</td><td class="result-win sd-res">${i18n[currentLang].rank_add_short}</td>${hasScore ? '<td class="sd-score"></td>' : ''}<td class="sd-before">${lbBefore}${r.scoreBefore.toFixed(1)}</td><td class="${cc} sd-change"><span class="sd-desk">${sign}${r.decayedChange.toFixed(1)}</span><span class="sd-mob"><b class="sd-chg">${sign}${r.decayedChange.toFixed(1)}</b></span></td><td class="sd-after">${lbAfter}${r.scoreAfter.toFixed(1)}</td></tr>`; }
         const isDraw = !!r.isDraw;
         const res = isDraw ? i18n[currentLang].score_result_draw : (r.isWinner ? i18n[currentLang].score_result_win : i18n[currentLang].score_result_loss);
         const rc = isDraw ? 'result-draw' : (r.isWinner ? 'result-win' : 'result-loss');
@@ -132,8 +159,8 @@ function renderScoreDetailReplay(player, snapshotDate) {
         const mdUrl = escapeHtml(buildMatchDetailUrl(r.date, r.type, r.isWinner ? player : r.opponent, r.isWinner ? r.opponent : player, r.n));
         /* 比分/局分存储为胜者视角：负行按球员视角展示（对调数字、局序不变）；对手名可点（双打组合逐成员链接） */
         const gamesView = playerViewGames(r.games, r.isWinner);
-        const scoreCell = hasScore ? `<td${gamesView && gamesView.length ? ` title="${i18n[currentLang].sb_games_label || '局分'}：${escapeHtml(gamesView.join(' '))}"` : ''}>${r.score ? escapeHtml(playerViewScore(r.score, r.isWinner)) : '-'}</td>` : '';
-        return `<tr><td><a class="player-name-link" href="${mdUrl}">${escapeHtml(r.date)}</a></td><td>${escapeHtml(eventTypeLabel(r.type))}</td><td>${linkPlayerSide(r.opponent)}</td><td class="${rc}">${res}</td>${scoreCell}<td>${r.scoreBefore.toFixed(1)}</td><td class="${cc}">${changeDisplay}</td><td>${r.scoreAfter.toFixed(1)}</td></tr>`;
+        const scoreCell = hasScore ? `<td class="sd-score"${gamesView && gamesView.length ? ` title="${i18n[currentLang].sb_games_label || '局分'}：${escapeHtml(gamesView.join(' '))}"` : ''}>${r.score ? escapeHtml(playerViewScore(r.score, r.isWinner)) : '-'}</td>` : '';
+        return `<tr class="sd-row"${stagger}><td class="sd-date"><a class="player-name-link" href="${mdUrl}">${escapeHtml(r.date)}</a></td><td class="sd-type">${escapeHtml(eventTypeLabel(r.type))}</td><td class="sd-opp">${linkPlayerSide(r.opponent)}</td><td class="${rc} sd-res">${res}</td>${scoreCell}<td class="sd-before">${lbBefore}${r.scoreBefore.toFixed(1)}</td><td class="${cc} sd-change"><span class="sd-desk">${changeDisplay}</span><span class="sd-mob"><b class="sd-chg">${signDecayed}${r.decayedChange.toFixed(1)}</b><span class="sd-raw">${i18n[currentLang].score_raw_short} ${signRaw}${r.rawChange.toFixed(1)}</span></span></td><td class="sd-after">${lbAfter}${r.scoreAfter.toFixed(1)}</td></tr>`;
     }).join('');
     setTimeout(adjustModalSize, 150);
 }
@@ -262,7 +289,7 @@ async function loadRankingData() {
     }
 }
 
-function renderTimeNodeList() { const list = document.getElementById('timeNodeList'), lbl = document.getElementById('currentTimeLabel'); if (!list) return; if (!rankingTimeline.length) { list.innerHTML = ''; if (lbl) lbl.textContent = rankingMode === 'doubles' ? i18n[currentLang].rank_mode_doubles : ''; return; } list.innerHTML = '';
+function renderTimeNodeList() { const list = document.getElementById('timeNodeList'), lbl = document.getElementById('currentTimeLabel'); if (!list) return; if (!rankingTimeline.length) { list.innerHTML = ''; if (lbl) lbl.textContent = rankingMode === 'doubles' ? i18n[currentLang].rank_mode_doubles : ''; mrankSyncMeta(); return; } list.innerHTML = '';
 
     // 分离实时积分节点和普通节点
     const realtimeNodes = [], regularNodes = [];
@@ -275,9 +302,7 @@ function renderTimeNodeList() { const list = document.getElementById('timeNodeLi
         rli.innerHTML = `<div class="realtime-header"><i class="fa-solid fa-clock"></i><span class="realtime-label">${i18n[currentLang].rank_realtime_header}</span></div><ul class="season-node-list"><li class="time-node-item realtime-node${n.index===currentTimeIndex?' active':''}" role="button" tabindex="0" data-index="${n.index}"><span class="node-dot"></span>${getNodeDisplayLabel(n)}<span class="node-count">${i18n[currentLang].rank_ppl.replace('{n}', n.data.length)}</span></li></ul>`;
         list.appendChild(rli);
         rli.querySelector('.time-node-item').addEventListener('click', () => {
-            currentTimeIndex = parseInt(rli.querySelector('.time-node-item').getAttribute('data-index'), 10);
-            currentSortKey = '当前积分'; currentSortDir = 'desc';
-            updateRankingDisplay(); renderTimeNodeList();
+            mrankSelectNode(parseInt(rli.querySelector('.time-node-item').getAttribute('data-index'), 10));
         });
     });
 
@@ -286,7 +311,7 @@ function renderTimeNodeList() { const list = document.getElementById('timeNodeLi
     const seasons = {};
     regularNodes.forEach((n, i) => { const s = n.season || i18n[currentLang].wtt_default_season; if (!seasons[s]) seasons[s] = []; seasons[s].push({ ...n, index: n.index }); });
     const curSeason = rankingTimeline[currentTimeIndex]?.season;
-    Object.entries(seasons).forEach(([season, nodes]) => { const sli = document.createElement('li'); sli.className = 'season-group' + ((curSeason && seasonLabel(season) !== seasonLabel(curSeason)) ? ' collapsed' : ''); sli.innerHTML = `<div class="season-header"><i class="fa-solid fa-chevron-down season-arrow"></i><span class="season-label">${seasonLabel(season)}</span><span class="season-count">${i18n[currentLang].rank_node_count.replace('{n}', nodes.length)}</span></div><ul class="season-node-list">${nodes.map(n => `<li class="time-node-item${n.index===currentTimeIndex?' active':''}${n.isInitial?' initial-node':''}" role="button" tabindex="0" data-index="${n.index}"><span class="node-dot"></span>${getNodeDisplayLabel(n)}<span class="node-count">${i18n[currentLang].rank_ppl.replace('{n}', n.data.length)}</span></li>`).join('')}</ul>`; list.appendChild(sli); sli.querySelector('.season-header').addEventListener('click', () => sli.classList.toggle('collapsed')); sli.querySelectorAll('.time-node-item').forEach(item => { item.addEventListener('click', () => { currentTimeIndex = parseInt(item.getAttribute('data-index'), 10); currentSortKey = '当前积分'; currentSortDir = 'desc'; updateRankingDisplay(); renderTimeNodeList(); }); }); });
+    Object.entries(seasons).forEach(([season, nodes]) => { const sli = document.createElement('li'); sli.className = 'season-group' + ((curSeason && seasonLabel(season) !== seasonLabel(curSeason)) ? ' collapsed' : ''); sli.innerHTML = `<div class="season-header"><i class="fa-solid fa-chevron-down season-arrow"></i><span class="season-label">${seasonLabel(season)}</span><span class="season-count">${i18n[currentLang].rank_node_count.replace('{n}', nodes.length)}</span></div><ul class="season-node-list">${nodes.map(n => `<li class="time-node-item${n.index===currentTimeIndex?' active':''}${n.isInitial?' initial-node':''}" role="button" tabindex="0" data-index="${n.index}"><span class="node-dot"></span>${getNodeDisplayLabel(n)}<span class="node-count">${i18n[currentLang].rank_ppl.replace('{n}', n.data.length)}</span></li>`).join('')}</ul>`; list.appendChild(sli); sli.querySelector('.season-header').addEventListener('click', () => sli.classList.toggle('collapsed')); sli.querySelectorAll('.time-node-item').forEach(item => { item.addEventListener('click', () => { mrankSelectNode(parseInt(item.getAttribute('data-index'), 10)); }); }); });
     if (lbl && rankingTimeline[currentTimeIndex]) lbl.textContent = getNodeDisplayLabel(rankingTimeline[currentTimeIndex]);
     mrankSyncMeta();
     if (!list._kbdBound) {
@@ -296,9 +321,7 @@ function renderTimeNodeList() { const list = document.getElementById('timeNodeLi
             const item = e.target.closest('.time-node-item');
             if (!item) return;
             e.preventDefault();
-            currentTimeIndex = parseInt(item.getAttribute('data-index'), 10);
-            currentSortKey = '当前积分'; currentSortDir = 'desc';
-            updateRankingDisplay(); renderTimeNodeList();
+            mrankSelectNode(parseInt(item.getAttribute('data-index'), 10));
         });
     }
 }
@@ -310,6 +333,7 @@ function setRankingMode(mode, force) {
     rankingTimeline = modeTimelines[mode] || [];
     currentTimeIndex = rankingTimeline.length ? rankingTimeline.length - 1 : 0;
     currentSortKey = '当前积分'; currentSortDir = 'desc';
+    mrankPendingDir = 0;
     document.querySelectorAll('.ranking-mode-btn').forEach(b => {
         const on = b.dataset.mode === mode;
         b.classList.toggle('active', on);
@@ -469,6 +493,9 @@ if (typeof updateRankingHeaders === 'function') {
    整卡点击打开积分明细弹窗（复用 showScoreDetail）；前三名 Podium 特殊卡 */
 let mrankSearchQuery = '';
 const mrankOpenCards = new Set();   // 展开中的卡片（按球员/组合名记忆，重渲染后保持展开态）
+let mrankRailSig = '';              // 滑轨内容签名（模式/语言/时间线变化时才重建）
+let mrankMetaKey = '';              // 当前节点+语言签名（同节点重渲染不重启动画）
+let mrankPendingDir = 0;            // 下一次卡片渲染的切换方向（1 新→旧 / -1 旧→新）
 
 function mrankChangeHtml(type, val, isPoints) {
     if (type === 'up') return `<span class="rank-change rank-up">▲${isPoints ? Math.abs(val).toFixed(1) : Math.abs(val)}</span>`;
@@ -518,10 +545,13 @@ function mrankCardHtml(p, sds, L) {
 
 function renderMobileRanking(data) {
     const board = document.getElementById('mrankBoard');
+    const dir = mrankPendingDir;
+    mrankPendingDir = 0;
     if (!board) return;
     const L = i18n[currentLang] || {};
     if (!data || !data.length) {
         board.innerHTML = `<div class="mrank-empty">${escapeHtml(rankingMode === 'doubles' ? i18n[currentLang].rank_doubles_empty : i18n[currentLang].rank_no_data)}</div>`;
+        if (dir) mrankAnimateBoard(board, dir);
         return;
     }
     const sds = escapeHtml(rankingTimeline[currentTimeIndex]?.time || '');
@@ -534,22 +564,185 @@ function renderMobileRanking(data) {
         const parts = splitPairNames(pn);
         return parts ? parts.some(m => playerSearchScore(m, getPlayerByName(m), q) > 0) : false;
     }) : data;
-    if (!rows.length) { board.innerHTML = `<div class="mrank-empty">${escapeHtml(i18n[currentLang].mrank_no_result)}</div>`; return; }
+    if (!rows.length) { board.innerHTML = `<div class="mrank-empty">${escapeHtml(i18n[currentLang].mrank_no_result)}</div>`; if (dir) mrankAnimateBoard(board, dir); return; }
     board.innerHTML = rows.map(p => mrankCardHtml(p, sds, L)).join('');
+    if (dir) mrankAnimateBoard(board, dir);
 }
 
-/* 节点条 + 副标题同步（替代 chips）：bar 显示当前节点名（实时节点带 LIVE 脉冲点），
-   副标题居中显示「n 人 · 当前排序」 */
-function mrankSyncMeta() {
-    const node = rankingTimeline[currentTimeIndex];
-    const barLabel = document.getElementById('mrankNodeBarLabel');
-    const bar = document.getElementById('mrankNodeBar');
-    if (node) {
-        /* 人数并入节点条 label（原独立副标题行已移除）；排序态由列头高亮表达 */
-        const n = node.data ? node.data.length : 0;
-        if (barLabel) barLabel.textContent = `${i18n[currentLang].rank_sidebar_title}${currentLang === 'en' ? ': ' : '：'}${getNodeDisplayLabel(node)} · ${i18n[currentLang].rank_ppl.replace('{n}', n)}`;
-        if (bar) bar.classList.toggle('is-live', !!node.isRealtime);
+/* 切换节点时的卡片入场：方向感知 + 逐卡 16ms 错峰（搜索/排序重渲染不触发） */
+function mrankAnimateBoard(board, dir) {
+    if (!board || !dir) return;
+    board.dataset.mrankDir = dir > 0 ? 'next' : 'prev';
+    for (let i = 0; i < board.children.length; i++) board.children[i].style.setProperty('--mrank-i', Math.min(i, 9));
+    board.classList.remove('mrank-swap');
+    void board.offsetWidth;
+    board.classList.add('mrank-swap');
+    clearTimeout(board._mrankSwapTimer);
+    board._mrankSwapTimer = setTimeout(() => board.classList.remove('mrank-swap'), 780);
+}
+
+/* ===== 时间轴滑轨（移动端）：横向列出全部节点，滑动指示器 + 自动居中 ===== */
+/* 滑轨短标签：M/D（完整日期在 aria-label 与抽屉里） */
+function mrankRailDate(ds) {
+    const p = String(ds || '').split('-');
+    if (p.length < 3 || isNaN(+p[1]) || isNaN(+p[2])) return String(ds || '');
+    return `${+p[1]}/${+p[2]}`;
+}
+function mrankRailChipLabel(n) {
+    if (!n) return '';
+    const L = i18n[currentLang] || {};
+    if (n.isRealtime) return L.mrank_rail_live || L.rank_realtime_label || '';
+    if (n.isInitial) return L.mrank_rail_initial || L.season_initial_label || '';
+    return mrankRailDate(n.time);
+}
+function mrankRailSignature() {
+    const t = rankingTimeline;
+    return `${rankingMode}|${currentLang}|${t.length}|${t[0] ? t[0].time : ''}|${t.length ? t[t.length - 1].time : ''}`;
+}
+
+/* 按签名重建滑轨（模式/语言/时间线变化才重建；切换节点只移动指示器） */
+function mrankRenderRail(force) {
+    const rail = document.getElementById('mrankNodeRail');
+    const card = document.getElementById('mrankTime');
+    if (!rail) return false;
+    const sig = mrankRailSignature();
+    if (!force && sig === mrankRailSig && rail.children.length) return false;
+    mrankRailSig = sig;
+    if (!rankingTimeline.length) {
+        rail.innerHTML = '';
+        if (card) card.classList.add('is-empty');
+        return true;
     }
+    if (card) card.classList.remove('is-empty');
+    const L = i18n[currentLang] || {};
+    const ariaTpl = L.mrank_node_aria || '{label} · {n}';
+    let html = '<span class="mrank-rail-ind" aria-hidden="true"></span>';
+    let lastSeason = null;
+    rankingTimeline.forEach((n, i) => {
+        if (n.season && n.season !== lastSeason) {
+            html += `<span class="mrank-rail-season" aria-hidden="true">${escapeHtml(seasonShortLabel(n.season))}</span>`;
+            lastSeason = n.season;
+        }
+        const cls = ['mrank-chip'];
+        if (n.isInitial) cls.push('is-initial');
+        if (n.isRealtime) cls.push('is-live');
+        if (i === currentTimeIndex) cls.push('active');
+        const dot = (n.isRealtime || n.isInitial) ? '<span class="mrank-chip-dot" aria-hidden="true"></span>' : '';
+        const aria = ariaTpl.replace('{label}', getNodeDisplayLabel(n)).replace('{n}', n.data ? n.data.length : 0);
+        html += `<button type="button" class="${cls.join(' ')}" data-index="${i}" tabindex="-1" aria-label="${escapeHtml(aria)}"${i === currentTimeIndex ? ' aria-current="true"' : ''}>${dot}<span class="mrank-chip-lb">${escapeHtml(mrankRailChipLabel(n))}</span></button>`;
+    });
+    rail.innerHTML = html;
+    mrankSyncRail({ center: true, smooth: false });
+    return true;
+}
+
+function mrankReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/* 胶囊换位：先拉长再回弹（果冻感），结束后落回最终内联位置 */
+function mrankLiquidPill(ind, x0, w0, x1, w1) {
+    const dir = x1 >= x0 ? 1 : -1;
+    const stretch = Math.min(20, 9 + Math.abs(x1 - x0) * 0.028);
+    const wMax = Math.max(w0, w1) + stretch;
+    ind.classList.add('is-traveling');
+    const anim = ind.animate([
+        { transform: `translate3d(${x0}px,0,0)`, width: `${w0}px`, offset: 0 },
+        { transform: `translate3d(${x0 + (x1 - x0) * 0.64}px,0,0)`, width: `${wMax}px`, offset: 0.44, easing: 'cubic-bezier(0.18, 0.82, 0.28, 1)' },
+        { transform: `translate3d(${x1 + dir * 3}px,0,0)`, width: `${Math.max(26, w1 - 6)}px`, offset: 0.8, easing: 'cubic-bezier(0.34, 0.7, 0.4, 1)' },
+        { transform: `translate3d(${x1}px,0,0)`, width: `${w1}px`, offset: 1 }
+    ], { duration: 480, easing: 'linear', fill: 'none' });
+    clearTimeout(ind._mrankTravelTimer);
+    ind._mrankTravelTimer = setTimeout(() => ind.classList.remove('is-traveling'), 640);
+    if (anim) anim.onfinish = () => {
+        clearTimeout(ind._mrankTravelTimer);
+        ind.classList.remove('is-traveling');
+    };
+}
+
+/* 同步滑轨选中态 + 指示器位置（可选自动居中；roving tabindex 供键盘左右切换） */
+function mrankSyncRail(opts) {
+    const rail = document.getElementById('mrankNodeRail');
+    if (!rail) return;
+    const chips = rail.querySelectorAll('.mrank-chip');
+    if (!chips.length) return;
+    let active = null;
+    chips.forEach(c => {
+        const on = +c.dataset.index === currentTimeIndex;
+        c.classList.toggle('active', on);
+        c.tabIndex = on ? 0 : -1;
+        if (on) { c.setAttribute('aria-current', 'true'); active = c; }
+        else c.removeAttribute('aria-current');
+    });
+    const ind = rail.querySelector('.mrank-rail-ind');
+    if (active && ind) {
+        const w1 = active.offsetWidth;
+        if (!w1) return;               /* 滑轨当前不可见（桌面端 / 空状态） */
+        const x1 = active.offsetLeft;
+        const x0 = ind._mrankX, w0 = ind._mrankW;
+        ind.style.width = `${w1}px`;
+        ind.style.transform = `translate3d(${x1}px,0,0)`;
+        if (x0 != null && w0 != null && ind.animate && !mrankReducedMotion()) {
+            const dist = Math.abs(x1 - x0);
+            if (dist > 0.5 || Math.abs(w1 - w0) > 0.5) mrankLiquidPill(ind, x0, w0, x1, w1);
+        }
+        ind._mrankX = x1; ind._mrankW = w1;
+        ind.classList.add('ready');
+    }
+    if (active && opts && opts.center) {
+        /* 已完整可见就不挪动滑轨，避免点边缘节点时整条滑轨跟着平移 */
+        const left = rail.scrollLeft, right = left + rail.clientWidth;
+        const c0 = active.offsetLeft, c1 = c0 + active.offsetWidth;
+        /* 留 18px 余量：滑轨两端有渐隐遮罩，选中胶囊贴边会被切掉圆头 */
+        if (c0 < left + 18 || c1 > right - 18) {
+            const target = c0 + active.offsetWidth / 2 - rail.clientWidth / 2;
+            const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+            rail.scrollTo({ left: Math.max(0, Math.min(target, max)), behavior: (opts.smooth && !mrankReducedMotion()) ? 'smooth' : 'auto' });
+        }
+    }
+}
+
+/* 选中节点（桌面侧栏 / 抽屉 / 滑轨共用）：记录方向供卡片入场动画使用 */
+function mrankSelectNode(index, opts) {
+    opts = opts || {};
+    if (!Number.isInteger(index) || index < 0 || index >= rankingTimeline.length) return;
+    if (opts.closeSheet) {
+        const sheet = document.getElementById('mrankNodeSheet');
+        if (sheet) mrankCloseSheet(sheet);
+    }
+    if (index === currentTimeIndex) return;
+    const dir = index > currentTimeIndex ? 1 : -1;
+    currentTimeIndex = index;
+    currentSortKey = '当前积分'; currentSortDir = 'desc';
+    mrankPendingDir = dir;
+    updateRankingDisplay();
+    renderTimeNodeList();
+}
+
+/* 节点卡文案 + 滑轨同步（同节点重渲染——搜索/排序——不重启标签动画、不重复居中） */
+function mrankSyncMeta() {
+    const rebuilt = mrankRenderRail();
+    const node = rankingTimeline[currentTimeIndex];
+    const card = document.getElementById('mrankTime');
+    const label = document.getElementById('mrankTimeLabel');
+    const count = document.getElementById('mrankTimeCount');
+    const key = `${rankingMode}|${currentTimeIndex}|${currentLang}`;
+    const changed = key !== mrankMetaKey;
+    mrankMetaKey = key;
+    if (!node) {
+        if (card) card.classList.add('is-empty');
+        if (label) label.textContent = i18n[currentLang].rank_sidebar_title || '';
+        if (count) count.textContent = '';
+        mrankSyncSortBtn();
+        return;
+    }
+    if (card) { card.classList.remove('is-empty'); card.classList.toggle('is-live', !!node.isRealtime); }
+    if (label) {
+        label.textContent = getNodeDisplayLabel(node);
+        if (changed) { label.classList.remove('is-swap'); void label.offsetWidth; label.classList.add('is-swap'); }
+    }
+    if (count) count.textContent = i18n[currentLang].rank_ppl.replace('{n}', node.data ? node.data.length : 0);
+    mrankSyncRail({ center: changed || rebuilt, smooth: changed && !rebuilt });
     mrankSyncSortBtn();
 }
 
@@ -575,9 +768,12 @@ function mrankBuildNodeSheet() {
     if (!rankingTimeline.length) { body.innerHTML = `<div class="mrank-empty">${escapeHtml(i18n[currentLang].rank_no_data)}</div>`; return; }
     const realtime = [], regular = [];
     rankingTimeline.forEach((n, i) => (n.isRealtime ? realtime : regular).push({ ...n, index: i }));
-    const nodeBtn = n => `<button type="button" class="time-node-item${n.index === currentTimeIndex ? ' active' : ''}${n.isInitial ? ' initial-node' : ''}" data-index="${n.index}"><span class="node-dot"></span>${escapeHtml(getNodeDisplayLabel(n))}<span class="node-count">${i18n[currentLang].rank_ppl.replace('{n}', n.data.length)}</span></button>`;
+    const nodeBtn = (n, i) => {
+        const active = n.index === currentTimeIndex;
+        return `<button type="button" class="time-node-item${active ? ' active' : ''}${n.isInitial ? ' initial-node' : ''}" data-index="${n.index}"${active ? ' aria-current="true"' : ''} style="--mrank-i:${Math.min(i, 12)}"><span class="node-dot"></span>${escapeHtml(getNodeDisplayLabel(n))}<span class="node-count">${i18n[currentLang].rank_ppl.replace('{n}', n.data.length)}</span>${active ? '<i class="fa-solid fa-check mrank-node-check" aria-hidden="true"></i>' : ''}</button>`;
+    };
     let html = '';
-    realtime.forEach(n => { html += `<div class="realtime-group"><div class="realtime-header"><i class="fa-solid fa-clock"></i><span class="realtime-label">${L.rank_realtime_header}</span></div><ul class="season-node-list">${nodeBtn(n)}</ul></div>`; });
+    realtime.forEach((n, i) => { html += `<div class="realtime-group"><div class="realtime-header"><i class="fa-solid fa-clock"></i><span class="realtime-label">${L.rank_realtime_header}</span></div><ul class="season-node-list">${nodeBtn(n, i)}</ul></div>`; });
     const seasons = {};
     regular.forEach(n => { const s = n.season || L.wtt_default_season; (seasons[s] = seasons[s] || []).push(n); });
     const curSeason = rankingTimeline[currentTimeIndex]?.season;
@@ -588,11 +784,64 @@ function mrankBuildNodeSheet() {
     body.innerHTML = html;
 }
 
-function mrankOpenSheet(ov) { if (!ov) return; ov.classList.add('active'); document.body.style.overflow = 'hidden'; const c = ov.querySelector('.sheet-close'); if (c) try { c.focus(); } catch (e) { /* 忽略 */ } }
+function mrankOpenSheet(ov) {
+    if (!ov) return;
+    ov.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    /* 打开时把当前节点滚到抽屉可视区中部（长赛季不必再手动找） */
+    const body = ov.querySelector('.sheet-body');
+    if (body) {
+        const active = body.querySelector('.time-node-item.active');
+        if (active) requestAnimationFrame(() => {
+            const br = body.getBoundingClientRect(), ar = active.getBoundingClientRect();
+            body.scrollTop += ar.top - br.top - Math.max(0, (body.clientHeight - ar.height) / 2);
+        });
+    }
+    const c = ov.querySelector('.sheet-close');
+    if (c) try { c.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ }
+}
 function mrankCloseSheet(ov) {
     if (!ov) return;
     ov.classList.remove('active');
     if (!document.querySelector('.sheet-overlay.active') && !(scoreDetailModal && scoreDetailModal.classList.contains('active'))) document.body.style.overflow = '';
+}
+
+/* 抽屉下拉关闭：拖动把手/标题栏跟手，超过 90px 松手关闭，否则回弹 */
+function mrankBindSheetDrag(ov) {
+    if (!ov || ov._dragBound) return;
+    const panel = ov.querySelector('.sheet-panel');
+    const head = ov.querySelector('.sheet-head');
+    const handle = ov.querySelector('.sheet-handle');
+    if (!panel) return;
+    ov._dragBound = true;
+    let startY = 0, dy = 0, dragging = false;
+    const onDown = e => {
+        if (e.target.closest('button')) return;
+        dragging = true; startY = e.clientY; dy = 0;
+        panel.style.transition = 'none';
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    };
+    const onMove = e => {
+        if (!dragging) return;
+        dy = Math.max(0, e.clientY - startY);
+        panel.style.transform = `translateY(${dy <= 120 ? dy : 120 + (dy - 120) * 0.35}px)`;
+    };
+    const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        panel.style.transition = '';
+        panel.style.transform = '';
+        if (dy > 90) mrankCloseSheet(ov);
+        dy = 0;
+    };
+    [handle, head].forEach(el => {
+        if (!el) return;
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', onDown);
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+        el.addEventListener('pointercancel', onUp);
+    });
 }
 
 /* 事件绑定（loadRankingData 时一次；DOM 常驻，用 _bound 防重复） */
@@ -618,12 +867,43 @@ function setupMobileRanking() {
             applyMobileSort();
         });
     });
-    const nodeBar = document.getElementById('mrankNodeBar'), nodeSheet = document.getElementById('mrankNodeSheet');
-    if (nodeBar && nodeSheet && !nodeBar._bound) { nodeBar._bound = true; nodeBar.addEventListener('click', () => { mrankBuildNodeSheet(); mrankOpenSheet(nodeSheet); }); }
-    if (nodeSheet && !nodeSheet._bound) {
-        nodeSheet._bound = true;
-        nodeSheet.addEventListener('click', e => { if (e.target === nodeSheet) mrankCloseSheet(nodeSheet); });
-        nodeSheet.querySelector('.sheet-close')?.addEventListener('click', () => mrankCloseSheet(nodeSheet));
+    const timeAll = document.getElementById('mrankTimeAll'), nodeSheet = document.getElementById('mrankNodeSheet');
+    if (timeAll && nodeSheet && !timeAll._bound) { timeAll._bound = true; timeAll.addEventListener('click', () => { mrankBuildNodeSheet(); mrankOpenSheet(nodeSheet); }); }
+    if (nodeSheet) {
+        if (!nodeSheet._bound) {
+            nodeSheet._bound = true;
+            nodeSheet.addEventListener('click', e => { if (e.target === nodeSheet) mrankCloseSheet(nodeSheet); });
+            nodeSheet.querySelector('.sheet-close')?.addEventListener('click', () => mrankCloseSheet(nodeSheet));
+        }
+        mrankBindSheetDrag(nodeSheet);
+    }
+    /* 滑轨：点选节点；←/→/Home/End 切换（roving tabindex），选中后焦点跟到新节点 */
+    const rail = document.getElementById('mrankNodeRail');
+    if (rail && !rail._bound) {
+        rail._bound = true;
+        rail.addEventListener('click', e => {
+            const chip = e.target.closest('.mrank-chip');
+            if (chip) mrankSelectNode(parseInt(chip.dataset.index, 10));
+        });
+        rail.addEventListener('keydown', e => {
+            if (!rankingTimeline.length) return;
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+            e.preventDefault();
+            let next = currentTimeIndex;
+            if (e.key === 'ArrowLeft') next = Math.max(0, currentTimeIndex - 1);
+            else if (e.key === 'ArrowRight') next = Math.min(rankingTimeline.length - 1, currentTimeIndex + 1);
+            else if (e.key === 'Home') next = 0;
+            else next = rankingTimeline.length - 1;
+            if (next === currentTimeIndex) return;
+            mrankSelectNode(next);
+            const active = rail.querySelector('.mrank-chip.active');
+            if (active) try { active.focus({ preventScroll: true }); } catch (err) { /* 忽略 */ }
+        });
+    }
+    if (!window._mrankRailResize) {
+        window._mrankRailResize = true;
+        let rt = 0;
+        window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => mrankSyncRail({ center: true, smooth: false }), 140); });
     }
     const nodeBody = document.getElementById('mrankNodeSheetBody');
     if (nodeBody && !nodeBody._bound) {
@@ -633,10 +913,7 @@ function setupMobileRanking() {
             if (hdr) { hdr.closest('.season-group')?.classList.toggle('collapsed'); return; }
             const item = e.target.closest('.time-node-item');
             if (!item) return;
-            currentTimeIndex = parseInt(item.getAttribute('data-index'), 10);
-            currentSortKey = '当前积分'; currentSortDir = 'desc';
-            mrankCloseSheet(nodeSheet);
-            updateRankingDisplay(); renderTimeNodeList();
+            mrankSelectNode(parseInt(item.getAttribute('data-index'), 10), { closeSheet: true });
         });
     }
     const board = document.getElementById('mrankBoard');

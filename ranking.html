@@ -113,12 +113,20 @@
                         <button type="button" class="table-export-btn" id="exportRankBtn"><i class="fa-solid fa-image"></i><span data-i18n="rank_export_btn">导出图片</span></button>
                     </div>
 
-                    <!-- 移动端（≤768px）：亚运「Select discipline」同款节点选择条（点击开时间线抽屉；label 内含人数） -->
-                    <button type="button" class="mrank-node-bar mrank-only" id="mrankNodeBar" aria-haspopup="dialog">
-                        <span class="mrank-live-dot" aria-hidden="true"></span>
-                        <span class="mrank-node-bar-label" id="mrankNodeBarLabel" data-i18n="rank_sidebar_title">时间节点</span>
-                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-                    </button>
+                    <!-- 移动端（≤768px）：时间轴滑轨 — 横向时间线直接点选节点（滑动指示器 + 自动居中），
+                         「全部节点」打开完整时间线抽屉（跨赛季跳转 / 长距离定位） -->
+                    <div class="mrank-time mrank-only" id="mrankTime">
+                        <div class="mrank-time-head">
+                            <span class="mrank-time-live-dot" aria-hidden="true"></span>
+                            <span class="mrank-time-label" id="mrankTimeLabel" data-i18n="rank_sidebar_title" aria-live="polite">时间节点</span>
+                            <span class="mrank-time-count" id="mrankTimeCount"></span>
+                            <button type="button" class="mrank-time-all" id="mrankTimeAll" aria-haspopup="dialog" aria-label="全部节点" data-i18n-aria="mrank_all_nodes">
+                                <i class="fa-solid fa-list-ul" aria-hidden="true"></i>
+                                <span data-i18n="mrank_all_nodes">全部节点</span>
+                            </button>
+                        </div>
+                        <div class="mrank-rail" id="mrankNodeRail" role="toolbar" data-i18n-aria="rank_sidebar_title" aria-label="时间节点"></div>
+                    </div>
 
                     <div class="ranking-full-table-wrapper glass-card">
                         <table class="ranking-table ranking-table-full" id="rankingFullTable">
@@ -160,7 +168,8 @@
 
     <!-- 积分明细模态框 -->
     <div class="modal-overlay" id="scoreDetailModal">
-        <div class="modal-content score-detail-modal glass-card">
+        <div class="modal-content score-detail-modal glass-card" aria-labelledby="scoreDetailTitle">
+            <div class="sd-sheet-handle" aria-hidden="true"></div>
             <button class="modal-close" id="scoreDetailClose">&times;</button>
             <h3 id="scoreDetailTitle" data-i18n="score_detail_title">积分明细</h3>
             <div class="score-detail-table-wrapper">
