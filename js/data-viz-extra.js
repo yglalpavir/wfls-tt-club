@@ -57,6 +57,7 @@ function initDataVizExtra() {
     renderMatchFrequency(dataVizExtraState.freqBucket, dataVizExtraState.freqCount);
     renderScoreDistribution(dataVizExtraState.distBins);
     initClubBarRace();
+    if (typeof initChordViz === 'function') initChordViz();
 
     // 事件监听
     document.getElementById('heatmapModeSelect')?.addEventListener('change', e => {

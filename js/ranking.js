@@ -17,6 +17,127 @@ let doublesInitialScoresData = null;   // { initialScores: {组合串: 首赛日
 /* 比分列仅在该球员窗口内存在含「比分/局分」的记录时显示（存量旧数据无比分，避免空列） */
 function toggleScoreDetailScoreCol(show) { const th = document.getElementById('scoreDetailScoreHead'); if (th) th.style.display = show ? '' : 'none'; }
 
+/* ===== 移动端账单卡片（≤768px 生效；桌面表格完全不变） ===== */
+function sdWeekdayLabel(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return '';
+    try {
+        return d.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'zh-CN', { weekday: 'short' });
+    } catch (e) { return ''; }
+}
+
+function sdMobileCardHtml(r, i, player, hasScore) {
+    const T = i18n[currentLang];
+    const sign = r.decayedChange >= 0 ? '+' : '';
+    const kind = r.isBonus ? 'bonus' : (r.isDraw ? 'draw' : (r.isWinner ? 'win' : 'loss'));
+    const res = r.isBonus ? T.rank_add_short : (r.isDraw ? T.score_result_draw : (r.isWinner ? T.score_result_win : T.score_result_loss));
+    const dow = sdWeekdayLabel(r.date);
+    const dateTxt = `${escapeHtml(r.date)}${dow ? `<i class="sd-card-dow">${escapeHtml(dow)}</i>` : ''}`;
+    let dateHtml;
+    if (r.isBonus) {
+        dateHtml = `<span class="sd-card-date">${dateTxt}</span>`;
+    } else {
+        const mdUrl = buildMatchDetailUrl(r.date, r.type, r.isWinner ? player : r.opponent, r.isWinner ? r.opponent : player, r.n);
+        const aria = (T.sd_mob_view_match || '查看 {date} 比赛详情').replace('{date}', r.date);
+        /* 拉伸链接：日期链接的 ::after 覆盖整张卡片，整卡可点；对手链接在上层独立可点 */
+        dateHtml = `<a class="sd-card-date" href="${escapeHtml(mdUrl)}" aria-label="${escapeHtml(aria)}">${dateTxt}<span class="sd-card-go" aria-hidden="true">›</span></a>`;
+    }
+    const oppHtml = r.isBonus
+        ? `<span class="sd-card-opp sd-card-opp--bonus">—</span>`
+        : `<span class="sd-card-opp">${linkPlayerSide(r.opponent)}</span>`;
+    const scoreHtml = (hasScore && !r.isBonus && r.score)
+        ? `<span class="sd-card-score">${escapeHtml(playerViewScore(r.score, r.isWinner))}</span>`
+        : '';
+    const rawHtml = r.isBonus ? '' : `<i class="sd-card-raw">${escapeHtml(T.score_raw_short)} ${r.rawChange >= 0 ? '+' : ''}${r.rawChange.toFixed(1)}</i>`;
+    const deltaCls = r.decayedChange > 0 ? 'is-pos' : (r.decayedChange < 0 ? 'is-neg' : 'is-zero');
+    const flow = `<span class="sd-card-flow"><em>${escapeHtml(T.score_lb_before)}</em><b>${r.scoreBefore.toFixed(1)}</b><span class="sd-card-arrow" aria-hidden="true"></span><em>${escapeHtml(T.score_lb_after)}</em><b>${r.scoreAfter.toFixed(1)}</b></span>`;
+    return `<article class="sd-card sd-card--${kind}" role="listitem" style="--sd-i:${Math.min(i, 12)}">
+        <div class="sd-card-head">${dateHtml}<span class="sd-card-type">${escapeHtml(eventTypeLabel(r.type))}</span><span class="sd-card-res">${escapeHtml(res)}</span></div>
+        <div class="sd-card-main">${oppHtml}</div>
+        <span class="sd-card-delta"><b class="${deltaCls}">${sign}${r.decayedChange.toFixed(1)}</b>${rawHtml}</span>
+        <div class="sd-card-foot">${scoreHtml}${flow}</div>
+    </article>`;
+}
+
+function sdMobileSummaryHtml(records) {
+    const T = i18n[currentLang];
+    const matches = records.filter(r => !r.isBonus);
+    const wins = matches.filter(r => r.isWinner && !r.isDraw).length;
+    const losses = matches.filter(r => !r.isWinner && !r.isDraw).length;
+    const draws = matches.filter(r => r.isDraw).length;
+    const net = records.reduce((s, r) => s + r.decayedChange, 0);
+    const record = matches.length
+        ? `${wins}<em>${escapeHtml(T.sd_mob_stat_win)}</em> ${losses}<em>${escapeHtml(T.sd_mob_stat_loss)}</em>${draws ? ` ${draws}<em>${escapeHtml(T.sd_mob_stat_draw)}</em>` : ''}`
+        : '—';
+    return `<div class="sd-sum-item"><b>${matches.length}</b><span>${escapeHtml(T.sd_mob_stat_matches)}</span></div>
+        <div class="sd-sum-item"><b class="sd-sum-record">${record}</b><span>${escapeHtml(T.sd_mob_stat_record)}</span></div>
+        <div class="sd-sum-item"><b class="${net >= 0 ? 'is-pos' : 'is-neg'}">${net >= 0 ? '+' : ''}${net.toFixed(1)}</b><span>${escapeHtml(T.sd_mob_stat_net)}</span></div>`;
+}
+
+function renderScoreDetailMobile(records, player, hasScore) {
+    const list = document.getElementById('scoreDetailMobile');
+    if (!list) return;
+    const sum = document.getElementById('scoreDetailSummary');
+    if (!records.length) {
+        if (sum) { sum.innerHTML = ''; sum.hidden = true; }
+        list.innerHTML = `<div class="sd-mob-empty"><i class="fa-solid fa-inbox" aria-hidden="true"></i><p>${escapeHtml(i18n[currentLang].rank_no_records)}</p></div>`;
+        return;
+    }
+    if (sum) { sum.innerHTML = sdMobileSummaryHtml(records); sum.hidden = false; }
+    list.innerHTML = records.map((r, i) => sdMobileCardHtml(r, i, player, hasScore)).join('');
+}
+
+/* 移动端底部抽屉：拖动把手/标题下拉关闭（桌面不生效） */
+function bindScoreDetailSheetDrag(modal) {
+    if (!modal || modal._sdDragBound) return;
+    const card = modal.querySelector('.score-detail-modal');
+    if (!card) return;
+    const targets = [modal.querySelector('.sd-sheet-handle'), modal.querySelector('#scoreDetailTitle')].filter(Boolean);
+    if (!targets.length) return;
+    modal._sdDragBound = true;
+    let startY = 0, dy = 0, dragging = false;
+    const isMobile = () => window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+    const onDown = e => {
+        if (!isMobile() || e.target.closest('button, a')) return;
+        dragging = true; startY = e.clientY; dy = 0;
+        card.style.transition = 'none';
+        card.style.animation = 'none';
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    };
+    const onMove = e => {
+        if (!dragging) return;
+        dy = Math.max(0, e.clientY - startY);
+        card.style.transform = `translateY(${dy <= 110 ? dy : 110 + (dy - 110) * 0.4}px)`;
+        card.style.opacity = String(Math.max(0.55, 1 - dy / 520));
+    };
+    const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        card.style.transition = '';
+        card.style.animation = '';
+        card.style.opacity = '';
+        if (dy > 88) {
+            card.style.transition = 'transform 0.26s cubic-bezier(0.4, 0, 1, 1)';
+            card.style.transform = 'translateY(102%)';
+            setTimeout(() => {
+                closeModal(modal);
+                card.style.transition = '';
+                card.style.transform = '';
+            }, 240);
+        } else {
+            card.style.transform = '';
+        }
+        dy = 0;
+    };
+    targets.forEach(el => {
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', onDown);
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+        el.addEventListener('pointercancel', onUp);
+    });
+}
+
 if (scoreDetailClose && scoreDetailModal) { scoreDetailClose.addEventListener('click', () => closeModal(scoreDetailModal)); scoreDetailModal.addEventListener('click', e => { if (e.target === scoreDetailModal) closeModal(scoreDetailModal); }); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && scoreDetailModal && scoreDetailModal.classList.contains('active')) closeModal(scoreDetailModal); });
 
@@ -38,6 +159,8 @@ function showScoreDetail(playerName, snapshotDate) {
     if (sdCard) sdCard.classList.add('sd-cards');
     /* 移动端把弹窗做成底部抽屉（样式仅在 ≤768px 生效；桌面观感不变） */
     scoreDetailModal.classList.add('sd-sheet');
+    bindScoreDetailSheetDrag(scoreDetailModal);
+    if (sdCard) { sdCard.style.transform = ''; sdCard.style.opacity = ''; sdCard.style.transition = ''; sdCard.style.animation = ''; }
     currentScoreContext = { player: playerName, snapshotDate: snapshotDate || (rankingTimeline[currentTimeIndex]?.time || '') };
     const nodeLabel = getNodeDisplayLabel(rankingTimeline[currentTimeIndex]);
     scoreDetailTitle.innerHTML = `<span class="sd-title-name">${escapeHtml(playerDisplayName(playerName))}</span><span class="sd-title-sep"> - </span><span class="sd-title-meta">${escapeHtml(`${i18n[currentLang].score_detail_title}（${nodeLabel}）`)}</span>`;
@@ -91,6 +214,7 @@ function renderScoreDetailReplay(player, snapshotDate) {
     if (!records.length) {
         toggleScoreDetailScoreCol(false);
         scoreDetailBody.innerHTML = `<tr class="sd-empty"><td colspan="7">${i18n[currentLang].rank_no_records}</td></tr>`;
+        renderScoreDetailMobile([], player, false);
         setTimeout(() => {
             if (!scoreDetailModal) return;
             const card = scoreDetailModal.querySelector('.score-detail-modal');
@@ -144,6 +268,7 @@ function renderScoreDetailReplay(player, snapshotDate) {
     recordsWithScores.reverse();
     const hasScore = recordsWithScores.some(r => !r.isBonus && (r.score || (r.games && r.games.length)));
     toggleScoreDetailScoreCol(hasScore);
+    renderScoreDetailMobile(recordsWithScores, player, hasScore);
     scoreDetailBody.innerHTML = recordsWithScores.map((r, i) => {
         const stagger = ` style="--sd-i:${Math.min(i, 10)}"`;
         const lbBefore = `<span class="sd-lb">${i18n[currentLang].score_lb_before}</span>`;
