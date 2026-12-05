@@ -3799,7 +3799,7 @@ body.dark .player-search-item.selected { background: rgba(77, 163, 255, 0.15); }
 .pa-section-header { font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 28px 0 14px; display: flex; align-items: center; gap: 8px; }
 .pa-section-header i { color: var(--primary-blue); }
 .pa-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.pa-card { padding: 16px; }
+.pa-card { padding: 16px; min-width: 0; }
 .pa-span-2 { grid-column: 1 / -1; }
 .pa-head-badge { margin-left: auto; padding: 2px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.01em; color: var(--primary-blue); background: rgba(77, 163, 255, 0.12); font-variant-numeric: tabular-nums; }
 .pa-chart-box { position: relative; width: 100%; height: 260px; }
@@ -3911,7 +3911,7 @@ body.dark .player-search-item.selected { background: rgba(77, 163, 255, 0.15); }
 .cr-diff-neg { color: var(--accent-red); font-weight: 600; }
 
 @media (max-width: 768px) {
-    .cr-body, .cr-body-compare, .cr-body-duel { grid-template-columns: 1fr; }
+    .cr-body, .cr-body-compare, .cr-body-duel { grid-template-columns: minmax(0, 1fr); }
     .cr-chart-box { height: 250px; }
     .cr-chart-box-lg { height: 270px; }
     .cr-diff-col { display: none; }
@@ -3923,12 +3923,22 @@ body.dark .player-search-item.selected { background: rgba(77, 163, 255, 0.15); }
 }
 
 @media (max-width: 768px) {
-    .pa-grid { grid-template-columns: 1fr; }
+    /* minmax(0,1fr)：图表 canvas 的固有宽度不能把单列轨道撑出视口 */
+    .pa-grid { grid-template-columns: minmax(0, 1fr); }
     .pa-chart-box { height: 230px; }
     .pa-sankey-box { height: 300px; }
     .pa-type-body { flex-direction: column; }
     .pa-donut-box { width: 150px; height: 150px; }
     .pa-type-legend { width: 100%; }
+}
+
+/* 移动端：数据可视化 / 球员页 / 比赛页的外层容器锁死横向溢出
+   （body 已有 overflow-x:hidden，这里用 clip 再兜一层，且不会创建滚动容器） */
+@media (max-width: 768px) {
+    .viz-page-hero,
+    .viz-main-section,
+    .personal-stats-main-section,
+    .md-page { overflow-x: clip; }
 }
 
 /* ========================================
@@ -4370,7 +4380,7 @@ a.hero-ball::before {
 }
 @media (max-width: 640px) {
     .md-hero { padding: calc(var(--nav-height) + 16px) 0 88px; }
-    .md-hero::after { bottom: -36px; height: 72px; }
+    .md-hero::after { left: 0; right: 0; bottom: -36px; height: 72px; }
     .md-hero-top { margin-bottom: 22px; }
     /* 亚运移动端：pill 与徽标各自成行、元信息一行一条 */
     .md-hero-event { flex-direction: column; gap: 10px; }
