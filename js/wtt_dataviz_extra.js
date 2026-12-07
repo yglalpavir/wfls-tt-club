@@ -5,7 +5,7 @@
 
 let wttRecordBarChart = null, wttEfficiencyScatterChart = null, wttMatchFrequencyChart = null, wttScoreDistributionChart = null;
 let wttAssocTrendChart = null, wttAssocTop5Chart = null;
-let wttDataVizExtraState = { recordTopN: 10, efficiencyTopN: 15, heatmapTopN: 8, heatmapMode: 'wins', netTopN: 24, freqBucket: 'week', freqCount: 24, distBins: 10, assocTrendCount: 20, assocTrendStart: '', assocTrendEnd: '', assocTop5TopN: 8, raceFrameIndex: 0, activeOnly: false };
+let wttDataVizExtraState = { recordTopN: 10, efficiencyTopN: 15, heatmapTopN: 8, heatmapMode: 'wins', netTopN: 24, freqBucket: 'week', freqCount: 24, distBins: 10, assocTrendCount: 20, assocTrendStart: '', assocTrendEnd: '', assocTop5TopN: 8, raceFrameIndex: 0, raceMode: 'rank', activeOnly: false };
 
 // ============ 「仅显示当前活跃球员」全局开关 ============
 // 勾选后所有以球员池为输入的图表统一按「本赛季有交手记录」过滤，
@@ -414,6 +414,7 @@ function initWttDataVizExtra() {
     });
 
     wttInitBarRace();
+    if (typeof initWttShareRace === 'function') initWttShareRace();
 }
 
 // 开关切换后的整页重渲（extra 板块 + 主板块），由 initWttDataVizExtra 的开关监听调用
@@ -823,6 +824,9 @@ function wttApplyBarRaceMembership(frameIndex, animate, prevIndex) {
     if (slider) { slider.value = frameIndex; setRangeFill(slider); }
     const dateLabel = document.getElementById('wttRaceDateLabel');
     if (dateLabel) dateLabel.textContent = frame.label;
+    if (typeof wttRaceToggleEmptyHint === 'function') wttRaceToggleEmptyHint(frame.items.length === 0);
+    // 手动拖滑块 / 外部整帧切换时把占比图叫醒；播放中它自己跟着 RAF 跑，不必每帧重复唤醒
+    if (!wttBarRace.playing && typeof wttShareRaceKick === 'function') wttShareRaceKick();
 
     const rowCount = frame.items.length;
     const rowH = wttBarRace.rowHeight || 32;
@@ -1061,6 +1065,7 @@ function wttBarRaceStartPlay() {
     }
     wttBarRaceSyncPlayButton();
     wttBarRaceEnsureRaf();
+    if (typeof wttShareRaceKick === 'function') wttShareRaceKick();
 }
 
 // 暂停不打断动画：当前段继续播完，画面自然停在整帧上
@@ -1554,7 +1559,7 @@ function wttRenderMatchFrequency(bucketType, count) {
                     tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}${(i18n[currentLang] || {}).chart_matches_suffix || ' 场'}` } }
                 },
                 scales: {
-                    x: { stacked: true, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, maxRotation: isMobile ? 45 : 0 } },
+                    x: { stacked: true, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
                     y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].wtt_axis_matches || i18n[currentLang].wtt_axis_points, font: { size: isMobile ? 11 : 12 } } }
                 }
             }
@@ -1633,7 +1638,7 @@ function wttRenderScoreDistribution(bins) {
                     tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, callbacks: { label: ctx => (i18n[currentLang].wtt_axis_count || i18n[currentLang].wtt_axis_points) + ': ' + ctx.raw } }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, maxRotation: isMobile ? 45 : 0 } },
+                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
                     y: { beginAtZero: true, grace: '12%', grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].wtt_axis_count || i18n[currentLang].wtt_axis_points, font: { size: isMobile ? 11 : 12 } } }
                 }
             },
@@ -1730,7 +1735,7 @@ function wttRenderAssocTrend(assocCodes, dataCount, startDate, endDate) {
                     tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, itemSort: (a, b) => (b.parsed.y ?? -Infinity) - (a.parsed.y ?? -Infinity), callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw == null ? '-' : ctx.raw.toFixed(1)}` } }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, maxRotation: isMobile ? 45 : 0 } },
+                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
                     y: { beginAtZero: false, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].wtt_assoc_strength_axis, font: { size: isMobile ? 11 : 12 } } }
                 }
             }
@@ -1792,7 +1797,7 @@ function wttRenderAssocTop5(topN) {
                     }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 9 : 10 }, maxRotation: isMobile ? 45 : 0 } },
+                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 9 } } : { maxRotation: 0, font: { size: 10 } } },
                     y: { beginAtZero: false, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].wtt_axis_points, font: { size: isMobile ? 11 : 12 } } }
                 }
             }
@@ -1819,5 +1824,10 @@ function wttReapplyDataVizExtra() {
         wttBarRace.assocColors = wttBuildBarRaceAssocColors();
         wttBarRaceSyncPlayButton();
         wttSetBarRaceFrame(wttDataVizExtraState.raceFrameIndex, false);
+    }
+    if (typeof wttShareRace !== 'undefined' && wttShareRace.initialized) {
+        wttShareRaceRecolor();
+        wttShareRaceApplyModeTexts();
+        if (wttShareRace.mode === 'share') wttShareRaceSnap();
     }
 }

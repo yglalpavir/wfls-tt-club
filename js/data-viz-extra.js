@@ -4,7 +4,7 @@
    ======================================== */
 
 let recordBarChart = null, efficiencyScatterChart = null, matchFrequencyChart = null, scoreDistributionChart = null;
-let dataVizExtraState = { recordTopN: 10, efficiencyTopN: 15, heatmapTopN: 8, heatmapMode: 'wins', freqBucket: 'week', freqCount: 24, distBins: 10, raceFrameIndex: 0 };
+let dataVizExtraState = { recordTopN: 10, efficiencyTopN: 15, heatmapTopN: 8, heatmapMode: 'wins', freqBucket: 'week', freqCount: 24, distBins: 10, raceFrameIndex: 0, raceMode: 'rank' };
 
 const RECORD_WIN_COLOR = '#52c41a';
 const RECORD_LOSS_COLOR = '#ff6b6b';
@@ -57,6 +57,7 @@ function initDataVizExtra() {
     renderMatchFrequency(dataVizExtraState.freqBucket, dataVizExtraState.freqCount);
     renderScoreDistribution(dataVizExtraState.distBins);
     initClubBarRace();
+    initClubShareRace();
     if (typeof initChordViz === 'function') initChordViz();
 
     // 事件监听
@@ -420,7 +421,7 @@ function renderMatchFrequency(bucketType, count) {
                     tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}${(i18n[currentLang] || {}).chart_matches_suffix || ' 场'}` } }
                 },
                 scales: {
-                    x: { stacked: true, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, maxRotation: isMobile ? 45 : 0 } },
+                    x: { stacked: true, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
                     y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].data_viz_axis_matches, font: { size: isMobile ? 11 : 12 } } }
                 }
             }
@@ -497,7 +498,7 @@ function renderScoreDistribution(bins) {
                     tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, callbacks: { label: ctx => i18n[currentLang].data_viz_axis_count + ': ' + ctx.raw } }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, maxRotation: isMobile ? 45 : 0 } },
+                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 6, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
                     y: { beginAtZero: true, grace: '12%', grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].data_viz_axis_count, font: { size: isMobile ? 11 : 12 } } }
                 }
             },
@@ -520,6 +521,11 @@ function dataVizReapplyI18n() {
         if (typeof clubRaceRefreshNameLabels === 'function') clubRaceRefreshNameLabels();
         clubRaceSyncPlayButton();
         clubSetRaceFrame(dataVizExtraState.raceFrameIndex, false);
+    }
+    if (typeof clubShareRace !== 'undefined' && clubShareRace.initialized) {
+        clubShareRaceRecolor();
+        clubShareRaceApplyModeTexts();
+        if (clubShareRace.mode === 'share') clubShareRaceSnap();
     }
 }
 

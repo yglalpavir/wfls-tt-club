@@ -8,6 +8,14 @@ let lastVizComparePair = null;  // 最近一次对比的两名球员（语言切
 const CHART_COLORS = ['#4da3ff','#ff6b6b','#52c41a','#f5c542','#ff9f43','#a55eea','#26de81','#fd79a8','#45b7d1','#f78fb3','#3dc1d3','#e66767','#778beb','#f5cd79','#cf6a87','#786fa6','#f8a5c2','#63cdda','#ea8685','#596275'];
 const MOBILE_STREAM_POINTS_MAX = 12;
 
+// 移动端的时间轴标签去掉年份（"2026年8月16日" → "8月16日"），
+// 窄屏同一轴上能多放几个刻度，不必把日期斜着排
+function vizNodeLabel(node, isMobile) {
+    const s = getNodeDisplayLabel(node) || '';
+    if (!isMobile) return s;
+    return String(s).replace(/^\d{4}年/, '').replace(/,\s*\d{4}$/, '');
+}
+
 /**
  * 根据数据点数量从 settings tiers 中匹配最佳参数档位
  */
@@ -375,7 +383,7 @@ function renderPointsTrend(playerNames, dataCount) {
         ? tier.borderWidth * (mobileScale.borderWidthScale || 0.8)
         : tier.borderWidth;
 
-    const labels = slicedTimeline.map(t => getNodeDisplayLabel(t));
+    const labels = slicedTimeline.map(t => vizNodeLabel(t, isMobile));
     const datasets = playerNames.map((name, idx) => {
         const data = slicedTimeline.map(t => getPlayerScoreAtSnapshot(name, t));
         return {
@@ -405,7 +413,7 @@ function renderPointsTrend(playerNames, dataCount) {
                     tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, itemSort: (a, b) => (b.parsed.y ?? -Infinity) - (a.parsed.y ?? -Infinity), callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw.toFixed(1)}` } }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, maxRotation: isMobile ? 45 : 0 } },
+                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
                     y: { beginAtZero: false, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].data_viz_axis_points, font: { size: isMobile ? 11 : 12 } } }
                 }
             }
@@ -422,7 +430,7 @@ function renderRankStream(topN, dataCount) {
     dataCount = Math.max(2, Math.min(dataCount || 20, timelineNoInitial.length));
     const slicedTimeline = timelineNoInitial.slice(-dataCount);
     const isMobile = window.innerWidth <= 768;
-    const labels = slicedTimeline.map(t => getNodeDisplayLabel(t));
+    const labels = slicedTimeline.map(t => vizNodeLabel(t, isMobile));
 
     // 每个节点各自的并列名次表（1,2,2,4 式，与排行榜显示口径一致）
     const nodeRankMaps = slicedTimeline.map(t => {
@@ -458,7 +466,7 @@ function renderRankStream(topN, dataCount) {
         });
         const color = CHART_COLORS[idx%CHART_COLORS.length];
         return { label:playerDisplayName(name), data, borderColor:color, borderWidth:isMobile?1.5:2, pointRadius:isMobile?2:3, pointHoverRadius:isMobile?4:6, pointBackgroundColor:color, pointHoverBackgroundColor:color, tension:0.4, fill:false, spanGaps:false };
-    }); try { rankStreamChart = new Chart(canvas, { type:'line', data:{labels,datasets}, options:{ responsive:true, maintainAspectRatio:false, interaction:{ intersect:false, mode:'index' }, plugins:{ legend:{ display:false }, tooltip:{ backgroundColor:'rgba(26,29,40,0.9)', titleFont:{ size:isMobile?12:13 }, bodyFont:{ size:isMobile?11:12 }, padding:isMobile?8:12, cornerRadius:8, itemSort:(a,b)=>(a.parsed.y ?? Infinity)-(b.parsed.y ?? Infinity), callbacks:{ label:ctx => `${ctx.dataset.label}: ${i18n[currentLang].data_viz_rank_suffix.replace('{n}', ctx.raw)}` } } }, scales:{ x:{ grid:{ color:'rgba(128,128,128,0.1)' }, ticks:{ font:{ size:isMobile?10:11 }, maxRotation:isMobile?45:0 } }, y:{ reverse:true, min:1, max:topN, grid:{ color:'rgba(128,128,128,0.1)' }, ticks:{ font:{ size:isMobile?10:11 }, stepSize:1 }, title:{ display:true, text:i18n[currentLang].data_viz_axis_rank, font:{ size:isMobile?11:12 } } } } } }); } catch(err) { console.error('排名河流图失败', err); } }
+    }); try { rankStreamChart = new Chart(canvas, { type:'line', data:{labels,datasets}, options:{ responsive:true, maintainAspectRatio:false, interaction:{ intersect:false, mode:'index' }, plugins:{ legend:{ display:false }, tooltip:{ backgroundColor:'rgba(26,29,40,0.9)', titleFont:{ size:isMobile?12:13 }, bodyFont:{ size:isMobile?11:12 }, padding:isMobile?8:12, cornerRadius:8, itemSort:(a,b)=>(a.parsed.y ?? Infinity)-(b.parsed.y ?? Infinity), callbacks:{ label:ctx => `${ctx.dataset.label}: ${i18n[currentLang].data_viz_rank_suffix.replace('{n}', ctx.raw)}` } } }, scales:{ x:{ grid:{ color:'rgba(128,128,128,0.1)' }, ticks:isMobile?{ autoSkip:true, maxTicksLimit:5, autoSkipPadding:10, maxRotation:0, font:{ size:10 } }:{ maxRotation:0, font:{ size:11 } } }, y:{ reverse:true, min:1, max:topN, grid:{ color:'rgba(128,128,128,0.1)' }, ticks:{ font:{ size:isMobile?10:11 }, stepSize:1 }, title:{ display:true, text:i18n[currentLang].data_viz_axis_rank, font:{ size:isMobile?11:12 } } } } } }); } catch(err) { console.error('排名河流图失败', err); } }
 
 function renderComparison(playerA, playerB) { 
     const container = document.getElementById('compareResult'); 

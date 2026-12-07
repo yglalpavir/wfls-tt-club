@@ -120,7 +120,10 @@ function clubGetRaceFrame(frameIndex) {
     const items = [];
     for (const [name, score] of Object.entries(scoreMap)) {
         const fd = firstAppearance[name];
-        if (fd && entry.time && entry.time < fd) continue;
+        // 没有任何比赛记录（含加分记录）的成员不进竞速：initial-scores 里预置的
+        // 起始分会让他们在每个节点都以同一个分数挂着（如赛季初始节点只剩这几位），
+        // 竞速图看的是"打出来的排名"，不是档案分。
+        if (!fd || (entry.time && entry.time < fd)) continue;
         // joinDate 未到（首次加入积分系统之前）的纯档案成员同样不进帧：
         // 兜底合并的 startScores 会带进 0 场新档案，须按节点日期过滤
         if (isPlayerNotYetJoined(name, entry.time)) continue;
@@ -395,6 +398,7 @@ function clubApplyRaceMembership(frameIndex, animate, prevIndex) {
     clubReadRaceRowHeight();
     const frame = clubGetRaceFrame(frameIndex);
     if (!frame) return false;
+    if (typeof clubRaceToggleEmptyHint === 'function') clubRaceToggleEmptyHint(frame.items.length === 0);
     const prevFrame = (animate && prevIndex != null && prevIndex !== frameIndex)
         ? clubGetRaceFrame(prevIndex) : null;
 

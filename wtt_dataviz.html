@@ -60,15 +60,34 @@
             </div>
 
             <div class="viz-section-header" id="wtt-viz-race">
-                <span class="section-tag">Bar Chart Race</span>
-                <h2 class="section-title" data-i18n="wtt_race_title">排名动态竞速 Top 20</h2>
-                <p class="viz-race-hint" data-i18n="wtt_race_hint">拖动滑块或播放，查看排名随时间变化</p>
+                <span class="section-tag" id="wttRaceTag">Bar Chart Race</span>
+                <h2 class="section-title" id="wttRaceTitle" data-i18n="wtt_race_title">排名动态竞速 Top 20</h2>
+                <p class="viz-race-hint" id="wttRaceHint" data-i18n="wtt_race_hint">拖动滑块或播放，查看排名随时间变化</p>
+                <div class="viz-race-modes" role="tablist" data-i18n-aria="data_viz_race_modes_aria">
+                    <button type="button" class="viz-race-mode is-active" data-race-mode="rank" role="tab" aria-selected="true">
+                        <i class="fa-solid fa-chart-simple"></i> <span data-i18n="data_viz_race_mode_rank">排名竞速</span>
+                    </button>
+                    <button type="button" class="viz-race-mode" data-race-mode="share" role="tab" aria-selected="false">
+                        <i class="fa-solid fa-chart-pie"></i> <span data-i18n="data_viz_race_mode_share">占比竞速</span>
+                    </button>
+                </div>
             </div>
             <div class="viz-race-stage glass-card">
                 <div class="viz-race-clock" id="wttRaceDateLabel"></div>
-                <div class="viz-bar-race-wrap">
+                <div class="viz-bar-race-wrap" id="wttRaceRankPane">
                     <div id="wttBarRaceContainer" class="viz-bar-race"></div>
                     <div class="bar-race-scale" id="wttRaceScaleLabel"></div>
+                </div>
+                <div class="viz-share-race-pane" id="wttRaceSharePane" hidden>
+                    <div class="viz-share-canvas-wrap">
+                        <canvas id="wttShareCanvas" role="img" data-i18n-aria="wtt_share_canvas_aria"></canvas>
+                        <div class="viz-share-tooltip" id="wttShareTooltip" hidden></div>
+                    </div>
+                    <div class="viz-share-legend" id="wttShareLegend"></div>
+                </div>
+                <div class="viz-race-empty" id="wttRaceEmptyHint" hidden>
+                    <i class="fa-regular fa-circle-question"></i>
+                    <span data-i18n="data_viz_race_empty">该节点还没有比赛记录</span>
                 </div>
             </div>
             <div class="viz-race-controls">
@@ -324,7 +343,9 @@
     <script defer src="js/capability-radar.js"></script>
     <script defer src="js/wtt_dataviz.js"></script>
     <script defer src="js/opponent-network.js"></script>
+    <script defer src="js/race_share_core.js"></script>
     <script defer src="js/wtt_dataviz_extra.js"></script>
+    <script defer src="js/wtt_race_share.js"></script>
     <script defer src="js/main.js"></script>
 </body>
 </html>

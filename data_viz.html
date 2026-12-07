@@ -60,15 +60,34 @@
     <section class="section viz-main-section">
         <div class="container">
             <div class="viz-section-header" id="viz-race">
-                <span class="section-tag">Bar Chart Race</span>
-                <h2 class="section-title" data-i18n="data_viz_race_title">排名动态竞速 Top 15</h2>
-                <p class="viz-race-hint" data-i18n="data_viz_race_hint">拖动滑块或播放，查看排名随时间变化</p>
+                <span class="section-tag" id="clubRaceTag">Bar Chart Race</span>
+                <h2 class="section-title" id="clubRaceTitle" data-i18n="data_viz_race_title">排名动态竞速 Top 15</h2>
+                <p class="viz-race-hint" id="clubRaceHint" data-i18n="data_viz_race_hint">拖动滑块或播放，查看排名随时间变化</p>
+                <div class="viz-race-modes" role="tablist" data-i18n-aria="data_viz_race_modes_aria">
+                    <button type="button" class="viz-race-mode is-active" data-race-mode="rank" role="tab" aria-selected="true">
+                        <i class="fa-solid fa-chart-simple"></i> <span data-i18n="data_viz_race_mode_rank">排名竞速</span>
+                    </button>
+                    <button type="button" class="viz-race-mode" data-race-mode="share" role="tab" aria-selected="false">
+                        <i class="fa-solid fa-chart-pie"></i> <span data-i18n="data_viz_race_mode_share">占比竞速</span>
+                    </button>
+                </div>
             </div>
             <div class="viz-race-stage glass-card">
                 <div class="viz-race-clock" id="clubRaceDateLabel"></div>
-                <div class="viz-bar-race-wrap">
+                <div class="viz-bar-race-wrap" id="clubRaceRankPane">
                     <div id="clubBarRaceContainer" class="viz-bar-race"></div>
                     <div class="bar-race-scale" id="clubRaceScaleLabel"></div>
+                </div>
+                <div class="viz-share-race-pane" id="clubRaceSharePane" hidden>
+                    <div class="viz-share-canvas-wrap">
+                        <canvas id="clubShareCanvas" role="img" data-i18n-aria="data_viz_share_canvas_aria"></canvas>
+                        <div class="viz-share-tooltip" id="clubShareTooltip" hidden></div>
+                    </div>
+                    <div class="viz-share-legend" id="clubShareLegend"></div>
+                </div>
+                <div class="viz-race-empty" id="clubRaceEmptyHint" hidden>
+                    <i class="fa-regular fa-circle-question"></i>
+                    <span data-i18n="data_viz_race_empty">该节点还没有比赛记录</span>
                 </div>
             </div>
             <div class="viz-race-controls">
@@ -107,7 +126,7 @@
                 </div>
             </div>
 
-            <div class="viz-section-header" id="viz-stream" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-stream">
                 <span class="section-tag">Stream Graph</span>
                 <h2 class="section-title" data-i18n="data_viz_rank_stream">排名变化河流图</h2>
                 <div class="viz-topn-selector">
@@ -125,7 +144,7 @@
                 <canvas id="rankStreamChart"></canvas>
             </div>
 
-            <div class="viz-section-header" id="viz-radar" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-radar">
                 <span class="section-tag">Radar</span>
                 <h2 class="section-title" data-i18n="radar_title">六维战力雷达</h2>
             </div>
@@ -150,7 +169,7 @@
                 </div>
             </div>
 
-            <div class="viz-section-header" id="viz-compare" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-compare">
                 <span class="section-tag">Comparison</span>
                 <h2 class="section-title" data-i18n="data_viz_player_compare">球员对比</h2>
             </div>
@@ -175,7 +194,7 @@
                 </div>
             </div>
 
-            <div class="viz-section-header" id="viz-record" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-record">
                 <span class="section-tag">Match Records</span>
                 <h2 class="section-title" data-i18n="data_viz_record_title">战绩统计</h2>
                 <div class="viz-topn-selector">
@@ -188,7 +207,7 @@
                 <canvas id="recordBarChart"></canvas>
             </div>
 
-            <div class="viz-section-header" id="viz-efficiency" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-efficiency">
                 <span class="section-tag">Efficiency Scatter</span>
                 <h2 class="section-title" data-i18n="data_viz_efficiency_title">场次×积分效率</h2>
                 <div class="viz-topn-selector">
@@ -201,7 +220,7 @@
                 <canvas id="efficiencyScatterChart"></canvas>
             </div>
 
-            <div class="viz-section-header" id="viz-heatmap" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-heatmap">
                 <span class="section-tag">Head-to-Head Matrix</span>
                 <h2 class="section-title" data-i18n="data_viz_heatmap_title">交手热力矩阵</h2>
                 <div class="viz-topn-selector">
@@ -221,7 +240,7 @@
                 <div class="compare-placeholder"><i class="fa-solid fa-border-all"></i><p data-i18n="data_viz_no_data">暂无数据</p></div>
             </div>
 
-            <div class="viz-section-header" id="viz-chord" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-chord">
                 <span class="section-tag">Score Flow Chord</span>
                 <h2 class="section-title" data-i18n="data_viz_chord_title">积分流向弦图</h2>
                 <div class="viz-topn-selector">
@@ -239,7 +258,7 @@
                 <div class="compare-placeholder"><i class="fa-solid fa-circle-nodes"></i><p data-i18n="data_viz_no_data">暂无数据</p></div>
             </div>
 
-            <div class="viz-section-header" id="viz-freq" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-freq">
                 <span class="section-tag">Match Frequency</span>
                 <h2 class="section-title" data-i18n="data_viz_freq_title">比赛频次时间轴</h2>
                 <div class="viz-topn-selector">
@@ -259,7 +278,7 @@
                 <canvas id="matchFrequencyChart"></canvas>
             </div>
 
-            <div class="viz-section-header" id="viz-dist" style="margin-top:48px;">
+            <div class="viz-section-header viz-section-header--spaced" id="viz-dist">
                 <span class="section-tag">Score Distribution</span>
                 <h2 class="section-title" data-i18n="data_viz_dist_title">积分区间分布</h2>
                 <div class="viz-topn-selector">
@@ -294,6 +313,8 @@
     <script src="js/data-viz-extra.js"></script>
     <script src="js/data-viz-chord.js"></script>
     <script src="js/club_race.js"></script>
+    <script src="js/race_share_core.js"></script>
+    <script src="js/club_race_share.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

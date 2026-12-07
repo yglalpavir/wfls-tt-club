@@ -2188,6 +2188,7 @@ a.export-menu-item { text-decoration: none; }
 /* 数据可视化 */
 .viz-main-section { background: var(--bg-light); padding-top: 40px; padding-bottom: 80px; }
 .viz-section-header { text-align: center; margin-bottom: 28px; scroll-margin-top: 90px; }
+.viz-section-header--spaced { margin-top: 48px; }
 .viz-section-header .section-title { font-size: 1.5rem; margin-bottom: 8px; position: relative; display: block; padding-bottom: 12px; }
 .viz-section-header .section-title::after {
     content: "";
@@ -2264,6 +2265,7 @@ a.export-menu-item { text-decoration: none; }
 }
 /* Bar Chart Race（排名动态竞速，视频级舞台） */
 .viz-race-stage { position: relative; padding: 26px 28px 16px; min-height: 720px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--radius-lg); background: linear-gradient(160deg, var(--primary-pale) 0%, transparent 40%), var(--glass-bg); }
+.dark-mode .viz-race-stage { background: radial-gradient(120% 85% at 50% 8%, rgba(77, 163, 255, 0.10) 0%, transparent 62%), linear-gradient(160deg, rgba(77, 163, 255, 0.05) 0%, transparent 45%), #141822; border: 1px solid rgba(255, 255, 255, 0.07); }
 .viz-race-clock { position: absolute; top: 14px; right: 22px; z-index: 5; font-family: var(--font-en); font-size: 1.9rem; font-weight: 700; color: var(--text-primary); opacity: 0.9; letter-spacing: 0.5px; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--shadow-sm); padding: 2px 14px; border-radius: 12px; }
 .viz-race-hint { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
 .viz-bar-race-wrap { width: 100%; max-width: 920px; margin: 0 auto; padding-top: 38px; }
@@ -2294,6 +2296,61 @@ a.export-menu-item { text-decoration: none; }
 .viz-race-speed { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text-secondary); }
 .viz-race-speed select { padding: 5px 10px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-white); color: var(--text-primary); font-size: 0.85rem; font-family: var(--font-en); cursor: pointer; outline: none; }
 .viz-race-speed select:focus { border-color: var(--primary-blue); }
+
+/* 竞速视图切换（排名 / 占比，同一位置换图） */
+.viz-race-modes { display: inline-flex; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 999px; background: var(--bg-lighter); border: 1px solid var(--border-color); }
+.viz-race-mode { appearance: none; border: 0; background: transparent; color: var(--text-secondary); font-family: var(--font-cn); font-size: 0.82rem; font-weight: 600; line-height: 1; padding: 8px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast); }
+.viz-race-mode i { font-size: 0.8rem; opacity: 0.85; }
+.viz-race-mode:hover { color: var(--text-primary); }
+.viz-race-mode.is-active { background: var(--primary-blue); color: #fff; box-shadow: var(--shadow-sm); }
+.viz-race-mode.is-active i { opacity: 1; }
+.viz-race-mode:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+
+/* 占比竞速舞台：圆形 Voronoi 面积图 + 与时间线同步的名次榜 */
+.viz-share-race-pane { width: 100%; max-width: 1000px; margin: 0 auto; padding-top: 30px; display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 30px; align-items: center; }
+.viz-share-race-pane[hidden] { display: none !important; }
+.viz-share-canvas-wrap { position: relative; width: 100%; max-width: 600px; min-width: 0; aspect-ratio: 1 / 1; justify-self: center; }
+#clubShareCanvas, #wttShareCanvas { display: block; width: 100%; height: 100%; }
+.viz-share-tooltip { position: absolute; z-index: 6; pointer-events: none; padding: 8px 13px; border-radius: 11px; background: var(--bg-white); color: var(--text-primary); border: 1px solid var(--border-color); box-shadow: var(--shadow-md); font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.viz-share-tip-name { display: flex; align-items: center; line-height: 1.25; }
+.viz-share-tip-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; flex: 0 0 auto; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08) inset; }
+.viz-share-tip-meta { display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.viz-share-tip-meta b { color: var(--text-primary); font-weight: 600; }
+
+/* 名次榜：行用 translateY 过渡，换帧时整列平滑换位；悬停高亮对应单元 */
+.viz-share-legend { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.viz-share-legend-cap { padding-left: 6px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
+.viz-share-legend-track { position: relative; --viz-share-row-h: 30px; }
+.viz-share-legend-row { position: absolute; left: 0; right: 0; top: 0; height: var(--viz-share-row-h); display: grid; grid-template-columns: 20px 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 8px 0 6px; border-radius: 8px; transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.28, 1), opacity 0.24s ease, background-color 0.2s ease; will-change: transform; }
+.viz-share-legend-row.is-out { opacity: 0; pointer-events: none; }
+.viz-share-legend-row.is-hover { background: var(--bg-lighter); }
+.viz-share-legend-rank { font-family: var(--font-en); font-size: 0.76rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.viz-share-legend-rank.top1 { color: #f5c542; }
+.viz-share-legend-rank.top2 { color: #94a3b8; }
+.viz-share-legend-rank.top3 { color: #cd7f32; }
+.viz-share-legend-dot { display: block; width: 10px; height: 10px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06) inset; }
+.viz-share-legend-main { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; line-height: 1.1; }
+.viz-share-legend-name { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viz-share-legend-score { font-style: normal; font-size: 0.66rem; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viz-share-legend-share { font-family: var(--font-en); font-size: 0.82rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }
+#clubShareCanvas { filter: drop-shadow(0 14px 28px rgba(15, 23, 42, 0.10)); }
+#wttShareCanvas { filter: drop-shadow(0 14px 28px rgba(15, 23, 42, 0.10)); }
+.dark-mode #clubShareCanvas, .dark-mode #wttShareCanvas { filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55)); }
+/* 当前节点还没有任何人打过比赛时，两种视图共用的空状态提示 */
+.viz-race-empty { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); font-size: 0.88rem; letter-spacing: 0.02em; pointer-events: none; }
+.viz-race-empty i { font-size: 1.5rem; opacity: 0.55; }
+.viz-race-empty[hidden] { display: none; }
+.viz-race-stage.is-empty .bar-race-scale { display: none; }
+@media (max-width: 900px) {
+    .viz-share-race-pane { grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 600px; }
+    .viz-share-legend { max-width: 420px; width: 100%; margin: 0 auto; }
+}
+@media (max-width: 768px) {
+    .viz-share-race-pane { padding-top: 20px; }
+    .viz-race-modes { margin-top: 10px; }
+    .viz-race-mode { padding: 7px 13px; font-size: 0.78rem; }
+    .viz-share-legend-track { --viz-share-row-h: 28px; }
+}
 .viz-compare-grid { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
 .viz-compare-selectors { padding: 28px 24px; text-align: center; border-radius: var(--radius-lg); }
 .compare-selector-group { margin-bottom: 16px; }
@@ -5520,4 +5577,43 @@ a.hero-ball::before {
 }
 @media (max-width: 768px) {
     .viz-active-toggle { padding: 10px 14px; margin: 12px 0 18px; }
+}
+
+/* ========================================
+   数据可视化（data_viz / wtt_dataviz）移动端打磨
+   追加在既有媒体查询之后：统一收紧留白、字号和图表高度，
+   让窄屏下的图表更好读、切换动效更稳
+   ======================================== */
+@media (max-width: 768px) {
+    .viz-main-section { padding-top: 4px; }
+    .viz-section-header { margin-bottom: 14px; }
+    .viz-section-header--spaced { margin-top: 32px; }
+    .viz-section-header .section-tag { font-size: 0.62rem; padding: 3px 10px; letter-spacing: 0.12em; }
+    .viz-section-header .section-title { font-size: 1.08rem; padding-bottom: 9px; }
+    .viz-section-header .section-title::after { width: 38px; }
+    .viz-race-hint { font-size: 0.72rem; line-height: 1.55; padding: 0 6px; }
+    .viz-race-stage { min-height: 520px; padding: 16px 12px 10px; }
+    .viz-race-clock { font-size: 0.95rem; padding: 2px 10px; }
+    .viz-race-modes { gap: 3px; padding: 3px; }
+    .viz-race-mode { padding: 7px 12px; font-size: 0.74rem; }
+    .viz-race-controls { margin-top: 12px; }
+    .viz-race-slider { height: 5px; }
+    .viz-share-race-pane { padding-top: 12px; max-width: 100%; }
+    .viz-share-tooltip { font-size: 0.72rem; padding: 6px 10px; }
+    .viz-topn-selector { margin-top: 4px; padding: 4px 10px; }
+    .viz-chart-container { padding: 10px 8px; min-height: 330px; }
+    .viz-chart-container.chord-stage { min-height: 360px; }
+    .h2h-heatmap-wrapper { margin: 0 -4px; }
+}
+@media (max-width: 480px) {
+    .viz-section-header .section-title { font-size: 1rem; }
+    .viz-section-header .section-tag { font-size: 0.58rem; }
+    .viz-chart-container { min-height: 290px; padding: 8px 6px; }
+    .viz-chart-container.chord-stage { min-height: 320px; }
+    .viz-race-stage { min-height: 460px; padding: 12px 8px 8px; }
+    .viz-race-clock { font-size: 0.82rem; top: 8px; right: 8px; }
+    .viz-race-mode { padding: 6px 10px; font-size: 0.7rem; gap: 5px; }
+    .viz-race-mode i { font-size: 0.72rem; }
+    .viz-share-race-pane { padding-top: 8px; }
+    .viz-race-empty { font-size: 0.78rem; }
 }
