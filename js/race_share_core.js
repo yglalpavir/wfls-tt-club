@@ -498,9 +498,13 @@ function createRaceShareRunner(cfg) {
             if (rinPx < 12 || share < 0.006) continue;
             const px0 = cx + st.centroid[0] * R0;
             const py = cy + st.centroid[1] * R0;
-            let fs = raceShareClamp(rinPx * 0.55, 8.5, 34);
+            // 字号 = 单元面积的单调函数（用内切半径表征 √面积，归一化到画布半径后不受屏幕宽度影响）：
+            // 大单元才明显更大、小单元明显更小，整体比早先 34px 的上限小一档
+            const qArea = raceShareClamp((st.inradius - 0.045) / 0.395, 0, 1);
+            const labelScale = raceShareClamp(size / 560, 0.9, 1.06);
+            let fs = labelScale * (8.8 + 12.2 * Math.pow(qArea, 1.35));
             // 单元够大时补一行占比：这张图讲的就是占比，数字比色块更直接
-            const showShare = rinPx >= 40 && fs >= 13;
+            const showShare = rinPx >= 30 && fs >= 10;
 
             const shownScore = st.scoreShown != null ? st.scoreShown : st.scoreTarget;
             let value = shownScore == null ? '' : Number(shownScore).toFixed(1);
@@ -512,12 +516,12 @@ function createRaceShareRunner(cfg) {
 
             // 每一行各自取所处高度的水平交段：宽度用来收字号，中点用来定水平位置。
             // 贴着圆边的窄单元（质心 ≠ 交段中点）靠这一步才不会把字写到圆外。
-            let vSize = Math.max(8, fs * 0.66);
+            let vSize = Math.max(7, fs * 0.7);
             let blockH = 0;
             const lineY = [];
             {
-                const gap = fs * 0.16;
-                const sSize = Math.max(8, fs * 0.6);
+                const gap = fs * 0.2;
+                const sSize = Math.max(6.8, fs * 0.62);
                 blockH = fs + (value ? (gap + vSize) : 0) + (showShare ? (gap * 0.8 + sSize) : 0);
                 let y = -blockH / 2 + fs * 0.5;
                 lineY.push(y);
@@ -531,7 +535,7 @@ function createRaceShareRunner(cfg) {
                 const sp = spansAt()[0];
                 const limit = Math.max(sp ? (sp[1] - sp[0]) * R0 * 0.9 : 0, 8);
                 ctx.font = nameFont(fs);
-                if (ctx.measureText(name).width <= limit || fs <= 8) break;
+                if (ctx.measureText(name).width <= limit || fs <= 7.2) break;
                 fs -= 0.7;
             }
             let spans = spansAt();
@@ -548,8 +552,8 @@ function createRaceShareRunner(cfg) {
                 let px = size;
                 for (let guard = 0; guard < 30; guard++) {
                     ctx.font = sizeFn(px);
-                    if (ctx.measureText(text).width <= limit || px <= 8) break;
-                    px = Math.max(8, px - 0.6);
+                    if (ctx.measureText(text).width <= limit || px <= 7) break;
+                    px = Math.max(7, px - 0.6);
                 }
                 return px;
             };
@@ -562,7 +566,7 @@ function createRaceShareRunner(cfg) {
                     if (ctx.measureText(value).width > limit) value = '';
                 }
             }
-            let sSize = showShare ? Math.max(8, fs * 0.6) : 0;
+            let sSize = showShare ? Math.max(6.8, fs * 0.62) : 0;
             if (showShare) {
                 const limit = Math.max(spans[2] ? (spans[2][1] - spans[2][0]) * R0 * 0.9 : 0, 8);
                 sSize = fitText(shareText, sSize, valueFont, limit);
@@ -574,7 +578,7 @@ function createRaceShareRunner(cfg) {
             const lines = [{ text: name, font: nameFont(fs), size: fs, alpha: 1 }];
             if (value) lines.push({ text: value, font: valueFont(vSize), size: vSize, alpha: 0.82 });
             if (shareText) lines.push({ text: shareText, font: valueFont(sSize), size: sSize, alpha: 0.72 });
-            const gap = fs * 0.16;
+            const gap = fs * 0.2;
             blockH = 0;
             lines.forEach((ln, i) => { blockH += ln.size + (i ? gap * (i === 2 ? 0.8 : 1) : 0); });
             let cursor = -blockH / 2;

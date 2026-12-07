@@ -2319,20 +2319,20 @@ a.export-menu-item { text-decoration: none; }
 
 /* 名次榜：行用 translateY 过渡，换帧时整列平滑换位；悬停高亮对应单元 */
 .viz-share-legend { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.viz-share-legend-cap { padding-left: 6px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
+.viz-share-legend-cap { padding-left: 6px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
 .viz-share-legend-track { position: relative; --viz-share-row-h: 30px; }
 .viz-share-legend-row { position: absolute; left: 0; right: 0; top: 0; height: var(--viz-share-row-h); display: grid; grid-template-columns: 20px 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 8px 0 6px; border-radius: 8px; transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.28, 1), opacity 0.24s ease, background-color 0.2s ease; will-change: transform; }
 .viz-share-legend-row.is-out { opacity: 0; pointer-events: none; }
 .viz-share-legend-row.is-hover { background: var(--bg-lighter); }
-.viz-share-legend-rank { font-family: var(--font-en); font-size: 0.76rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.viz-share-legend-rank { font-family: var(--font-en); font-size: 0.72rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
 .viz-share-legend-rank.top1 { color: #f5c542; }
 .viz-share-legend-rank.top2 { color: #94a3b8; }
 .viz-share-legend-rank.top3 { color: #cd7f32; }
 .viz-share-legend-dot { display: block; width: 10px; height: 10px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06) inset; }
 .viz-share-legend-main { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; line-height: 1.1; }
-.viz-share-legend-name { font-size: 0.82rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.viz-share-legend-score { font-style: normal; font-size: 0.66rem; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.viz-share-legend-share { font-family: var(--font-en); font-size: 0.82rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }
+.viz-share-legend-name { font-size: 0.78rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viz-share-legend-score { font-style: normal; font-size: 0.62rem; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viz-share-legend-share { font-family: var(--font-en); font-size: 0.78rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }
 #clubShareCanvas { filter: drop-shadow(0 14px 28px rgba(15, 23, 42, 0.10)); }
 #wttShareCanvas { filter: drop-shadow(0 14px 28px rgba(15, 23, 42, 0.10)); }
 .dark-mode #clubShareCanvas, .dark-mode #wttShareCanvas { filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55)); }
