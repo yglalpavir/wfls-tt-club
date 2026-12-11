@@ -1243,6 +1243,27 @@
       "grip": "",
       "style": "",
       "status": "active"
+    },
+    {
+      "uid": 10057,
+      "name": "何思远",
+      "pinyin": "HE Siyuan",
+      "aliases": [],
+      "initialScore": 1700,
+      "tags": [],
+      "honors": [],
+      "role": "",
+      "grade": {
+        "enroll": 2026,
+        "graduate": 2029
+      },
+      "qq": "3899880534",
+      "description": "",
+      "joinDate": "2026-12-11",
+      "hand": "右手",
+      "grip": "横板",
+      "style": "",
+      "status": "active"
     }
   ]
 }
