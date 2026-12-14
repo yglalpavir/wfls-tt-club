@@ -5617,3 +5617,367 @@ a.hero-ball::before {
     .viz-share-race-pane { padding-top: 8px; }
     .viz-race-empty { font-size: 0.78rem; }
 }
+
+/* ========================================
+   数据可视化 · 图表外观层（积分趋势 / 排名河流 / 战绩统计）
+   配合 js/viz-chart-ui.js
+   ======================================== */
+
+.viz-section-desc {
+    margin: 8px auto 0;
+    max-width: 560px;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.viz-record-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+}
+
+.viz-chart-container.viz-chart-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 18px 18px 12px;
+    overflow: hidden;
+}
+
+.viz-chart-head {
+    display: flex;
+    justify-content: flex-end;
+    min-height: 16px;
+    margin-bottom: 2px;
+}
+
+.viz-chart-hint {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    opacity: 0.85;
+    text-align: right;
+    line-height: 1.4;
+}
+
+.viz-chart-figure {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 300px;
+}
+
+.viz-chart-figure canvas {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+}
+
+/* ---------- 自定义图例 ---------- */
+
+.viz-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 10px 2px 0;
+    max-height: 118px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.viz-legend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 200px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-white);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.74rem;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: transform var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast);
+}
+
+.viz-legend-chip:hover {
+    border-color: var(--primary-light);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+.viz-legend-chip.is-off {
+    opacity: 0.38;
+    text-decoration: line-through;
+    background: transparent;
+    transform: none;
+    box-shadow: none;
+}
+
+.viz-legend-chip:focus-visible {
+    outline: 2px solid var(--primary-blue);
+    outline-offset: 2px;
+}
+
+.viz-legend-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.viz-legend-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- HTML tooltip ---------- */
+
+.viz-chart-tip {
+    position: absolute;
+    z-index: 30;
+    display: none;
+    min-width: 158px;
+    max-width: 280px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-white);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-primary);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+
+.viz-tip-head {
+    font-weight: 600;
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+}
+
+.viz-tip-note {
+    font-size: 0.69rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.viz-tip-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.viz-tip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.viz-tip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.viz-tip-dot--empty {
+    background: var(--border-color);
+}
+
+.viz-tip-name {
+    max-width: 116px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viz-tip-badge {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--bg-lighter);
+    color: var(--text-muted);
+    font-size: 0.64rem;
+    white-space: nowrap;
+}
+
+.viz-tip-value {
+    margin-left: auto;
+    padding-left: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* ---------- 球员选择器 ---------- */
+
+.viz-player-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 560px;
+}
+
+@media (min-width: 1201px) {
+    .viz-player-selector { padding-left: 30px; }
+}
+
+.viz-player-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.viz-player-head h3 {
+    margin: 0;
+    font-size: 0.92rem;
+}
+
+.viz-selected-count {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary-pale);
+    color: var(--primary-blue);
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.viz-player-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.viz-player-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.viz-player-search i {
+    position: absolute;
+    left: 10px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.viz-player-search input {
+    width: 100%;
+    padding: 7px 10px 7px 28px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-white);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.78rem;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.viz-player-search input::placeholder { color: var(--text-muted); }
+
+.viz-player-search input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(77, 163, 255, 0.16);
+}
+
+.viz-player-bulk {
+    display: flex;
+    gap: 6px;
+}
+
+.viz-mini-btn {
+    flex: 1;
+    padding: 4px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.viz-mini-btn:hover {
+    color: var(--primary-blue);
+    border-color: var(--primary-light);
+    background: var(--primary-pale);
+}
+
+.viz-player-selector .player-checkbox-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-bottom: 0;
+    padding-right: 2px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.viz-player-selector #applyPointsTrend {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.player-checkbox-item .viz-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.player-checkbox-item .player-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viz-player-empty {
+    padding: 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 900px) {
+    .viz-chart-container.viz-chart-card { padding: 14px 10px 8px; }
+    .viz-chart-head { display: none; }
+    .viz-chart-legend { gap: 6px; max-height: 96px; }
+    .viz-legend-chip { max-width: 150px; font-size: 0.7rem; padding: 3px 8px; }
+    .viz-chart-figure { min-height: 260px; }
+    .viz-section-desc { font-size: 0.8rem; }
+}
+
+@media (max-width: 768px) {
+    .viz-player-selector { max-height: none; }
+    .viz-player-selector .player-checkbox-list { max-height: 216px; }
+    .viz-player-head { flex-wrap: wrap; }
+}
+
+@media (max-width: 480px) {
+    .viz-section-desc { font-size: 0.76rem; }
+    .viz-chart-container.viz-chart-card { padding: 10px 6px 6px; }
+    .viz-chart-legend { max-height: 84px; }
+    .viz-legend-chip { font-size: 0.66rem; }
+}

@@ -178,6 +178,7 @@ Gotchas that cost real time:
 | `js/club_race_share.js` | 社团侧配置（Top 15）：帧数据取 `club_race.js` 的 `clubGetRaceFrame` / `clubBarRace.frameIndex`，颜色取球员身份色，文案用 `data_viz_share_*`；保留 `clubShareRace*` 兼容包装（`data-viz-extra.js` 的语言重绘、`club_race.js` 的空状态提示都走它）。节点内无人打过比赛时整图收起、两种视图共用 `#clubRaceEmptyHint` |
 | `js/wtt_race_share.js` | WTT 侧配置（Top 20）：帧数据取 `wttGetBarRaceFrame` / `wttBarRace.frameIndex`，颜色取球员所属协会的协会色（与 WTT Bar Race 同色相），文案用 `wtt_share_*`；`wtt_dataviz_extra.js` 在换帧 / 开播 / 语言切换时调 `wttShareRaceKick/Snap/ApplyModeTexts`，空节点提示 `#wttRaceEmptyHint` |
 | `js/submission-log.js` | 入库动态渲染（fetch `data/submission-log.json`、统计/筛选/搜索/时间线），自启动并暴露 `sbLogReapplyI18n()` |
+| `js/viz-chart-ui.js` | data_viz.html 三张图（积分趋势 / 排名变化河流图 / 战绩统计）共用的图表 UI 层：玩家稳定配色、渐变填充、HTML 浮层 tooltip、可点图例（单击筛选、双击只看一项）、悬停聚焦/十字线/末端名牌等 Chart.js 插件。只做展示，不参与算分；分数逻辑仍在 `score-engine.js` |
 | `js/draws-core.js` | Draws shared core (v3 model, layout, validation, templates, serialization) |
 | `js/draws-viewer.js` | Bracket spectator renderer (detail.html) |
 | `js/draws-editor.js` | Bracket visual editor logic (draws-editor.html) |

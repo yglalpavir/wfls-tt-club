@@ -109,6 +109,7 @@
             <div class="viz-section-header" id="viz-points">
                 <span class="section-tag">Line Chart</span>
                 <h2 class="section-title" data-i18n="data_viz_points_trend">积分趋势</h2>
+                <p class="viz-section-desc" data-i18n="data_viz_points_desc">选择球员，查看积分与名次随赛季节点的变化</p>
                 <div class="viz-topn-selector">
                     <span data-i18n="data_viz_recent">最近</span>
                     <input type="number" id="pointsTrendDataCount" value="20" min="2" max="200" data-i18n-title="data_viz_topn_title">
@@ -116,19 +117,39 @@
                 </div>
             </div>
             <div class="viz-grid-2col">
-                <div class="viz-player-selector glass-card" style="display:flex;flex-direction:column;">
-                    <h3 data-i18n="data_viz_select_players">选择球员（最多8人）</h3>
-                    <div class="player-checkbox-list" id="playerCheckboxList" style="flex:1;overflow-y:auto;min-height:0;margin-bottom:0;"></div>
-                    <button class="btn btn-sm btn-primary" id="applyPointsTrend" data-i18n="data_viz_apply" style="margin-top:12px;flex-shrink:0;">应用</button>
+                <div class="viz-player-selector glass-card">
+                    <div class="viz-player-head">
+                        <h3 data-i18n="data_viz_select_players">选择球员（最多15人）</h3>
+                        <span class="viz-selected-count" id="playerSelectedCount"></span>
+                    </div>
+                    <div class="viz-player-tools">
+                        <div class="viz-player-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" id="playerSearchInput" data-i18n-placeholder="data_viz_search_players" placeholder="搜索球员" autocomplete="off">
+                        </div>
+                        <div class="viz-player-bulk">
+                            <button type="button" class="viz-mini-btn" id="playerSelectAll" data-i18n="data_viz_select_all">全选</button>
+                            <button type="button" class="viz-mini-btn" id="playerSelectClear" data-i18n="data_viz_clear_all">清空</button>
+                        </div>
+                    </div>
+                    <div class="player-checkbox-list" id="playerCheckboxList"></div>
+                    <button class="btn btn-sm btn-primary" id="applyPointsTrend" data-i18n="data_viz_apply">应用</button>
                 </div>
-                <div class="viz-chart-container glass-card">
-                    <canvas id="pointsTrendChart"></canvas>
+                <div class="viz-chart-container viz-chart-card glass-card">
+                    <div class="viz-chart-head">
+                        <span class="viz-chart-hint" data-i18n="data_viz_hover_hint">悬停查看明细 · 单击图例聚焦 · 双击只看该球员</span>
+                    </div>
+                    <div class="viz-chart-figure">
+                        <canvas id="pointsTrendChart"></canvas>
+                    </div>
+                    <div class="viz-chart-legend" id="pointsTrendLegend"></div>
                 </div>
             </div>
 
             <div class="viz-section-header viz-section-header--spaced" id="viz-stream">
                 <span class="section-tag">Stream Graph</span>
                 <h2 class="section-title" data-i18n="data_viz_rank_stream">排名变化河流图</h2>
+                <p class="viz-section-desc" data-i18n="data_viz_stream_desc">每条河流是一名球员的名次轨迹，越靠上名次越高</p>
                 <div class="viz-topn-selector">
                     <span data-i18n="data_viz_top_n">显示前</span>
                     <input type="number" id="topNSelect" value="10" min="1" max="20" data-i18n-title="data_viz_topn_select_title">
@@ -140,8 +161,14 @@
                     <span data-i18n="data_viz_data_points">个数据点</span>
                 </div>
             </div>
-            <div class="viz-chart-container glass-card" style="min-height:450px;">
-                <canvas id="rankStreamChart"></canvas>
+            <div class="viz-chart-container viz-chart-card glass-card" style="min-height:450px;">
+                <div class="viz-chart-head">
+                    <span class="viz-chart-hint" data-i18n="data_viz_hover_hint">悬停查看明细 · 单击图例聚焦 · 双击只看该球员</span>
+                </div>
+                <div class="viz-chart-figure">
+                    <canvas id="rankStreamChart"></canvas>
+                </div>
+                <div class="viz-chart-legend" id="rankStreamLegend"></div>
             </div>
 
             <div class="viz-section-header viz-section-header--spaced" id="viz-radar">
@@ -197,14 +224,31 @@
             <div class="viz-section-header viz-section-header--spaced" id="viz-record">
                 <span class="section-tag">Match Records</span>
                 <h2 class="section-title" data-i18n="data_viz_record_title">战绩统计</h2>
-                <div class="viz-topn-selector">
-                    <span data-i18n="data_viz_top_n">显示前</span>
-                    <input type="number" id="recordTopN" value="10" min="1" max="50" data-i18n-title="data_viz_topn_select_title">
-                    <span data-i18n="data_viz_top_n_suffix">名球员</span>
+                <p class="viz-section-desc" data-i18n="data_viz_record_desc">胜场与失利堆叠对比，悬停看明细，点击图例筛选</p>
+                <div class="viz-record-controls">
+                    <div class="viz-topn-selector">
+                        <span data-i18n="data_viz_top_n">显示前</span>
+                        <input type="number" id="recordTopN" value="10" min="1" max="50" data-i18n-title="data_viz_topn_select_title">
+                        <span data-i18n="data_viz_top_n_suffix">名球员</span>
+                    </div>
+                    <div class="viz-topn-selector">
+                        <span data-i18n="data_viz_sort_by">排序</span>
+                        <select id="recordSortSelect">
+                            <option value="total" selected data-i18n="data_viz_total">总场次</option>
+                            <option value="wins" data-i18n="data_viz_sort_wins">胜场</option>
+                            <option value="rate" data-i18n="data_viz_sort_rate">胜率</option>
+                        </select>
+                    </div>
                 </div>
             </div>
-            <div class="viz-chart-container glass-card" style="min-height:420px;">
-                <canvas id="recordBarChart"></canvas>
+            <div class="viz-chart-container viz-chart-card glass-card" style="min-height:420px;">
+                <div class="viz-chart-head">
+                    <span class="viz-chart-hint" data-i18n="data_viz_hover_hint">悬停查看明细 · 单击图例聚焦 · 双击只看该球员</span>
+                </div>
+                <div class="viz-chart-figure">
+                    <canvas id="recordBarChart"></canvas>
+                </div>
+                <div class="viz-chart-legend" id="recordBarLegend"></div>
             </div>
 
             <div class="viz-section-header viz-section-header--spaced" id="viz-efficiency">
@@ -309,6 +353,7 @@
     <script src="js/common.js"></script>
     <script src="js/score-engine.js"></script>
     <script src="js/capability-radar.js"></script>
+    <script src="js/viz-chart-ui.js"></script>
     <script src="js/data-viz.js"></script>
     <script src="js/data-viz-extra.js"></script>
     <script src="js/data-viz-chord.js"></script>

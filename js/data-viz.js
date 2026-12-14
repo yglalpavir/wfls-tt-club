@@ -5,6 +5,8 @@
 let pointsTrendChart = null, rankStreamChart = null;
 let dataVizSettings = null;  // 折线图设置（从 data/data_viz-settings.json 加载）
 let lastVizComparePair = null;  // 最近一次对比的两名球员（语言切换重绘用，存原始中文姓名）
+const MAX_TREND_PLAYERS = 15;
+let vizPlayerSelection = [];   // 积分趋势已选球员（原始姓名），语言切换 / 重绘时保留
 const CHART_COLORS = ['#4da3ff','#ff6b6b','#52c41a','#f5c542','#ff9f43','#a55eea','#26de81','#fd79a8','#45b7d1','#f78fb3','#3dc1d3','#e66767','#778beb','#f5cd79','#cf6a87','#786fa6','#f8a5c2','#63cdda','#ea8685','#596275'];
 const MOBILE_STREAM_POINTS_MAX = 12;
 
@@ -80,10 +82,11 @@ function initDataViz() {
     console.log('[DataViz] 成功获取球员列表:', players.length, '人');
     loadDataVizSettings().then(() => {
         renderPlayerCheckboxes();
+        initPlayerSelectorControls();
         renderCompareSelects();
         // 雷达区块默认渲染实时榜前 2 名（须在 renderCompareSelects 填充下拉框之后）
         if (typeof crInitVizRadar === 'function') crInitVizRadar();
-        const dp = players.slice(0, Math.min(8, players.length));
+        const dp = vizPlayerSelection.length ? [...vizPlayerSelection] : players.slice(0, Math.min(8, players.length));
         const defaultDataCount = parseInt(document.getElementById('pointsTrendDataCount')?.value) || 20;
         renderPointsTrend(dp, defaultDataCount); 
         let defaultStreamCount = parseInt(document.getElementById('streamDataCount')?.value) || 20;
@@ -98,15 +101,16 @@ function initDataViz() {
         document.getElementById('applyPointsTrend')?.addEventListener('click', () => { 
             const sel = getSelectedPlayers(); 
             if (!sel.length) { alert(i18n[currentLang].data_viz_alert_select_one); return; } 
-            if (sel.length > 15) { alert(i18n[currentLang].data_viz_alert_max); return; } 
+            if (sel.length > MAX_TREND_PLAYERS) { alert(i18n[currentLang].data_viz_alert_max); return; } 
+            vizPlayerSelection = sel;
             const dc = parseInt(document.getElementById('pointsTrendDataCount')?.value) || 20;
             renderPointsTrend(sel, dc); 
         });
         document.getElementById('pointsTrendDataCount')?.addEventListener('change', () => {
             const sel = getSelectedPlayers();
-            if (!sel.length) { sel.push(...players.slice(0, Math.min(8, players.length))); }
+            const chosen = sel.length ? sel : (vizPlayerSelection.length ? vizPlayerSelection : players.slice(0, Math.min(8, players.length)));
             const dc = parseInt(document.getElementById('pointsTrendDataCount')?.value) || 20;
-            renderPointsTrend(sel, dc);
+            renderPointsTrend(chosen, dc);
         });
     });
     document.getElementById('topNSelect')?.addEventListener('change', e => {
@@ -115,11 +119,13 @@ function initDataViz() {
         if (v > 20) v = 20;
         e.target.value = v;
         const dc = parseInt(document.getElementById('streamDataCount')?.value) || 20;
+        if (typeof vizResetLegend === 'function') vizResetLegend('rankStream');
         renderRankStream(v, dc);
     });
     document.getElementById('streamDataCount')?.addEventListener('change', () => {
         const topN = parseInt(document.getElementById('topNSelect')?.value) || 10;
         const dc = parseInt(document.getElementById('streamDataCount')?.value) || 20;
+        if (typeof vizResetLegend === 'function') vizResetLegend('rankStream');
         renderRankStream(topN, dc);
     });
     document.getElementById('applyCompare')?.addEventListener('click', () => {
@@ -136,6 +142,18 @@ function initDataViz() {
         if (typeof crMountVizRadar === 'function') crMountVizRadar(pa, pb);
     });
     console.log('[DataViz] 初始化完成');
+
+    // 主题切换：按新主题色重绘两张折线图
+    document.addEventListener('wflsthemechange', () => {
+        if (typeof vizRefreshPlayerColors === 'function') vizRefreshPlayerColors();
+        const sel = getSelectedPlayers();
+        const chosen = sel.length ? sel : vizPlayerSelection;
+        const dc = parseInt(document.getElementById('pointsTrendDataCount')?.value) || 20;
+        if (pointsTrendChart && chosen.length) renderPointsTrend(chosen, dc);
+        const topN = parseInt(document.getElementById('topNSelect')?.value) || 10;
+        const sdc = parseInt(document.getElementById('streamDataCount')?.value) || 20;
+        if (rankStreamChart) renderRankStream(topN, sdc);
+    });
 
     // 响应窗口大小变化：仅跨断点时重建（应用移动端样式），否则 Chart.js 自动 resize
     let resizeTimeout;
@@ -200,38 +218,99 @@ function getAllPlayers() {
     }
     return players; 
 }
-function getSelectedPlayers() { return Array.from(document.querySelectorAll('#playerCheckboxList input[type="checkbox"]:checked')).map(cb => cb.value); }
-function renderPlayerCheckboxes() { 
-    const container = document.getElementById('playerCheckboxList'); 
-    if (!container) return; 
-    
+function getSelectedPlayers() {
+    return Array.from(document.querySelectorAll('#playerCheckboxList input[type="checkbox"]:checked')).map(cb => cb.value);
+}
+
+function updatePlayerSelectionMeta() {
+    const el = document.getElementById('playerSelectedCount');
+    const n = document.querySelectorAll('#playerCheckboxList input[type="checkbox"]:checked').length;
+    vizPlayerSelection = getSelectedPlayers();
+    if (el) el.textContent = (i18n[currentLang].data_viz_selected_count || '{n} / {max}')
+        .replace('{n}', n).replace('{max}', MAX_TREND_PLAYERS);
+    const list = document.getElementById('playerCheckboxList');
+    if (list) list.querySelectorAll('.player-checkbox-item').forEach(item => {
+        item.classList.toggle('checked', !!item.querySelector('input')?.checked);
+    });
+}
+
+function renderPlayerCheckboxes() {
+    const container = document.getElementById('playerCheckboxList');
+    if (!container) return;
+
+    // 颜色分配依赖积分顺序，数据变化后重建一次
+    if (typeof vizRefreshPlayerColors === 'function') vizRefreshPlayerColors();
+
     const players = getAllPlayers();
     if (!players.length) {
-        container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">' + i18n[currentLang].data_viz_no_players + '</div>';
+        container.innerHTML = '<div class="viz-player-empty">' + escapeHtml(i18n[currentLang].data_viz_no_players) + '</div>';
         return;
     }
-    
+
     // 获取所有球员的当前积分（含不活跃球员，使用赛季继承起始积分）
     const scoreMap = getCurrentSeasonFallbackScores();
-    
     // 按积分降序排列
     const sortedPlayers = [...players].sort((a, b) => (scoreMap[b] || 0) - (scoreMap[a] || 0));
-    
-    container.innerHTML = sortedPlayers.map((name, i) => { 
-        const checked = i < 8 ? 'checked' : ''; 
-        const pts = scoreMap[name] !== undefined ? scoreMap[name].toFixed(1) : '-'; 
-        return `<label class="player-checkbox-item ${i<5?'checked':''}"><input type="checkbox" value="${escapeHtml(String(name))}" ${checked}><span>${escapeHtml(playerDisplayName(String(name)))}</span><span class="player-rank">${pts}</span></label>`; 
-    }).join(''); 
-    
-    container.querySelectorAll('.player-checkbox-item').forEach(item => { 
-        item.addEventListener('click', e => { 
-            if (e.target.tagName === 'INPUT') return; 
-            const cb = item.querySelector('input'); 
-            cb.checked = !cb.checked; 
-            item.classList.toggle('checked', cb.checked); 
-        }); 
-    }); 
+
+    // 保留上一次的选择；首次进入默认前 8 名
+    const keep = vizPlayerSelection.length ? vizPlayerSelection.filter(n => sortedPlayers.includes(n)) : sortedPlayers.slice(0, 8);
+    vizPlayerSelection = keep.slice(0, MAX_TREND_PLAYERS);
+
+    container.innerHTML = sortedPlayers.map((name) => {
+        const checked = vizPlayerSelection.includes(name);
+        const pts = scoreMap[name] !== undefined ? scoreMap[name].toFixed(1) : '-';
+        const display = playerDisplayName(String(name));
+        return `<label class="player-checkbox-item${checked ? ' checked' : ''}" data-name="${escapeHtml(String(name))}" data-search="${escapeHtml((String(name) + ' ' + display).toLowerCase())}">` +
+            `<input type="checkbox" value="${escapeHtml(String(name))}" ${checked ? 'checked' : ''}>` +
+            `<span class="viz-dot" style="background:${vizPlayerColor(name)}" aria-hidden="true"></span>` +
+            `<span class="player-name">${escapeHtml(display)}</span>` +
+            `<span class="player-rank">${pts}</span></label>`;
+    }).join('');
+
+    updatePlayerSelectionMeta();
 }
+
+function initPlayerSelectorControls() {
+    const container = document.getElementById('playerCheckboxList');
+    if (!container) return;
+
+    container.addEventListener('change', e => {
+        const cb = e.target.closest('input[type="checkbox"]');
+        if (!cb) return;
+        const checkedCount = container.querySelectorAll('input[type="checkbox"]:checked').length;
+        if (cb.checked && checkedCount > MAX_TREND_PLAYERS) {
+            cb.checked = false;
+            alert(i18n[currentLang].data_viz_alert_max);
+        }
+        updatePlayerSelectionMeta();
+    });
+
+    const search = document.getElementById('playerSearchInput');
+    search?.addEventListener('input', () => {
+        const q = String(search.value || '').trim().toLowerCase();
+        container.querySelectorAll('.player-checkbox-item').forEach(item => {
+            const hit = !q || (item.getAttribute('data-search') || '').includes(q);
+            item.style.display = hit ? '' : 'none';
+        });
+    });
+
+    document.getElementById('playerSelectAll')?.addEventListener('click', () => {
+        const items = Array.from(container.querySelectorAll('.player-checkbox-item')).filter(i => i.style.display !== 'none');
+        for (const item of items) {
+            const cb = item.querySelector('input');
+            if (!cb || cb.checked) continue;
+            if (container.querySelectorAll('input[type="checkbox"]:checked').length >= MAX_TREND_PLAYERS) break;
+            cb.checked = true;
+        }
+        updatePlayerSelectionMeta();
+    });
+
+    document.getElementById('playerSelectClear')?.addEventListener('click', () => {
+        container.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+        updatePlayerSelectionMeta();
+    });
+}
+
 function renderCompareSelects() { 
     const players = getAllPlayers();
     if (!players.length) {
@@ -362,6 +441,7 @@ function getCurrentSeasonFallbackScores() {
 function renderPointsTrend(playerNames, dataCount) {
     const canvas = document.getElementById('pointsTrendChart');
     if (!canvas || !rankingTimeline.length) return;
+    if (!playerNames || !playerNames.length) return;
     if (pointsTrendChart) { pointsTrendChart.destroy(); pointsTrendChart = null; }
 
     dataCount = Math.max(2, Math.min(dataCount || 20, rankingTimeline.length));
@@ -370,31 +450,45 @@ function renderPointsTrend(playerNames, dataCount) {
     const isMobile = window.innerWidth <= 768;
     const mobileScale = (dataVizSettings && dataVizSettings.mobile) ? dataVizSettings.mobile : { pointRadiusScale: 0.5, borderWidthScale: 0.8, pointHoverExtraScale: 0.7 };
 
-    // 🔥 根据数据点数量匹配最佳参数档位
+    // 根据数据点数量匹配最佳参数档位
     const tier = getDataVizTier(dataCount);
     const tension = tier.tension;
     const pointRadius = isMobile
-        ? Math.round(tier.pointRadius * (mobileScale.pointRadiusScale || 0.5))
+        ? Math.max(1, Math.round(tier.pointRadius * (mobileScale.pointRadiusScale || 0.5)))
         : tier.pointRadius;
     const pointHoverRadius = pointRadius + (isMobile
         ? Math.round(tier.pointHoverExtra * (mobileScale.pointHoverExtraScale || 0.7))
-        : tier.pointHoverExtra);
+        : tier.pointHoverExtra) + 1;
     const borderWidth = isMobile
         ? tier.borderWidth * (mobileScale.borderWidthScale || 0.8)
         : tier.borderWidth;
+    const theme = vizTheme();
 
     const labels = slicedTimeline.map(t => vizNodeLabel(t, isMobile));
+    const rankByPlayer = {};
     const datasets = playerNames.map((name, idx) => {
+        const color = vizPlayerColor(name);
         const data = slicedTimeline.map(t => getPlayerScoreAtSnapshot(name, t));
+        rankByPlayer[name] = slicedTimeline.map(t => getPlayerRankAtSnapshot(name, t));
         return {
             label: playerDisplayName(name), data,
-            borderColor: CHART_COLORS[idx % CHART_COLORS.length],
-            backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] + '20',
+            borderColor: color,
+            backgroundColor: ctx => vizAreaGradient(ctx.chart, color, 0.15, 0.0),
             borderWidth: borderWidth,
             pointRadius: pointRadius,
             pointHoverRadius: pointHoverRadius,
+            pointBackgroundColor: theme.surface,
+            pointBorderColor: color,
+            pointBorderWidth: Math.min(2, Math.max(1, borderWidth)),
+            pointHoverBackgroundColor: color,
+            pointHoverBorderColor: theme.surface,
+            pointHoverBorderWidth: 3,
             tension: tension,
-            fill: false, spanGaps: true
+            cubicInterpolationMode: 'default',
+            fill: 'origin',
+            spanGaps: true,
+            order: idx,
+            animation: { delay: ctx => (ctx.type === 'data' ? Math.min(420, ctx.dataIndex * 16 + idx * 45) : 0) }
         };
     });
 
@@ -403,21 +497,61 @@ function renderPointsTrend(playerNames, dataCount) {
             type: 'line', data: { labels, datasets },
             options: {
                 responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 8, right: isMobile ? 2 : 10 } },
+                animation: { duration: 620, easing: 'easeOutQuart' },
                 interaction: { intersect: false, mode: 'index' },
+                onHover: (event, elements, chart) => vizHoverFocus(event, elements, chart),
                 plugins: {
-                    legend: {
-                        position: 'bottom',
-                        display: !isMobile,
-                        labels: { usePointStyle: true, padding: isMobile ? 12 : 20, font: { size: isMobile ? 11 : 12, family: "'Poppins', sans-serif" }, boxWidth: isMobile ? 11 : 12 }
-                    },
-                    tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, itemSort: (a, b) => (b.parsed.y ?? -Infinity) - (a.parsed.y ?? -Infinity), callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw.toFixed(1)}` } }
+                    legend: { display: false },
+                    vizCrosshair: true,
+                    vizRankLabels: { enabled: false },
+                    tooltip: {
+                        enabled: false, external: vizTooltipHandler,
+                        itemSort: (a, b) => (b.parsed.y ?? -Infinity) - (a.parsed.y ?? -Infinity)
+                    }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
-                    y: { beginAtZero: false, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].data_viz_axis_points, font: { size: isMobile ? 11 : 12 } } }
+                    x: {
+                        grid: { display: false },
+                        border: { color: theme.axis },
+                        ticks: isMobile
+                            ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, color: theme.muted, font: { size: 10 } }
+                            : { maxRotation: 0, color: theme.muted, font: { size: 11 } }
+                    },
+                    y: {
+                        beginAtZero: false, grace: '8%',
+                        grid: { color: theme.grid },
+                        border: { display: false },
+                        ticks: { color: theme.muted, font: { size: isMobile ? 10 : 11 }, padding: 6 },
+                        title: { display: true, text: i18n[currentLang].data_viz_axis_points, color: theme.muted, font: { size: isMobile ? 11 : 12 } }
+                    }
                 }
             }
         });
+
+        // HTML tooltip：名次徽章 + 积分，按当前值排序
+        pointsTrendChart.$vizTip = tooltip => {
+            const i = tooltip.dataPoints && tooltip.dataPoints[0] ? tooltip.dataPoints[0].dataIndex : -1;
+            if (i < 0) return null;
+            const rows = playerNames.map(name => {
+                const v = getPlayerScoreAtSnapshot(name, slicedTimeline[i]);
+                if (v == null) return null;
+                const rank = (rankByPlayer[name] || [])[i];
+                return {
+                    color: vizPlayerColor(name),
+                    name: playerDisplayName(name),
+                    badge: rank ? i18n[currentLang].data_viz_rank_suffix.replace('{n}', rank) : '',
+                    value: Number(v).toFixed(1),
+                    raw: v
+                };
+            }).filter(Boolean).sort((a, b) => b.raw - a.raw);
+            return {
+                title: labels[i],
+                rows: rows.map(r => ({ color: r.color, name: r.name, badge: r.badge, value: r.value }))
+            };
+        };
+
+        if (typeof vizRenderLegend === 'function') vizRenderLegend('pointsTrendLegend', pointsTrendChart, { key: 'pointsTrend' });
     } catch(err) { console.error('积分趋势图失败', err); }
 }
 function renderRankStream(topN, dataCount) {
@@ -425,11 +559,13 @@ function renderRankStream(topN, dataCount) {
     if (!canvas || !rankingTimeline.length) return;
     if (rankStreamChart) { rankStreamChart.destroy(); rankStreamChart = null; }
 
+    topN = Math.max(1, Math.min(topN || 10, 20));
     // 排名变化河流图不展示赛季初始积分节点（该节点非比赛产生，画入会在赛季边界形成假平台）
     const timelineNoInitial = rankingTimeline.filter(t => !t.isInitial);
     dataCount = Math.max(2, Math.min(dataCount || 20, timelineNoInitial.length));
     const slicedTimeline = timelineNoInitial.slice(-dataCount);
     const isMobile = window.innerWidth <= 768;
+    const theme = vizTheme();
     const labels = slicedTimeline.map(t => vizNodeLabel(t, isMobile));
 
     // 每个节点各自的并列名次表（1,2,2,4 式，与排行榜显示口径一致）
@@ -441,7 +577,7 @@ function renderRankStream(topN, dataCount) {
 
     // 展示"每个节点当时的前 topN 名"：任一节点进入过前 topN 的球员并入数据集，
     // 每条曲线只在该节点排名 ≤ topN 时有点，其余节点为 null（spanGaps 断开不连线）
-    const inTop = new Map();   // 姓名 -> { lastIdx, last } 最后一次进入前十的节点序与名次（用于排序/着色）
+    const inTop = new Map();
     slicedTimeline.forEach((t, i) => {
         for (const [name, r] of nodeRankMaps[i]) {
             if (r <= topN) {
@@ -451,7 +587,6 @@ function renderRankStream(topN, dataCount) {
             }
         }
     });
-    topN = Math.max(1, Math.min(topN || 10, 20));
     const streamPlayers = [...inTop.entries()]
         .sort((a, b) => a[1].lastIdx - b[1].lastIdx || a[1].last - b[1].last)
         .map(([name]) => name);
@@ -459,14 +594,93 @@ function renderRankStream(topN, dataCount) {
         console.error('[DataViz] renderRankStream: 没有找到非空快照');
         return;
     }
+
     const datasets = streamPlayers.map((name, idx) => {
+        const color = vizPlayerColor(name);
         const data = slicedTimeline.map((t, i) => {
             const r = nodeRankMaps[i].get(name);
             return (r !== undefined && r <= topN) ? r : null;
         });
-        const color = CHART_COLORS[idx%CHART_COLORS.length];
-        return { label:playerDisplayName(name), data, borderColor:color, borderWidth:isMobile?1.5:2, pointRadius:isMobile?2:3, pointHoverRadius:isMobile?4:6, pointBackgroundColor:color, pointHoverBackgroundColor:color, tension:0.4, fill:false, spanGaps:false };
-    }); try { rankStreamChart = new Chart(canvas, { type:'line', data:{labels,datasets}, options:{ responsive:true, maintainAspectRatio:false, interaction:{ intersect:false, mode:'index' }, plugins:{ legend:{ display:false }, tooltip:{ backgroundColor:'rgba(26,29,40,0.9)', titleFont:{ size:isMobile?12:13 }, bodyFont:{ size:isMobile?11:12 }, padding:isMobile?8:12, cornerRadius:8, itemSort:(a,b)=>(a.parsed.y ?? Infinity)-(b.parsed.y ?? Infinity), callbacks:{ label:ctx => `${ctx.dataset.label}: ${i18n[currentLang].data_viz_rank_suffix.replace('{n}', ctx.raw)}` } } }, scales:{ x:{ grid:{ color:'rgba(128,128,128,0.1)' }, ticks:isMobile?{ autoSkip:true, maxTicksLimit:5, autoSkipPadding:10, maxRotation:0, font:{ size:10 } }:{ maxRotation:0, font:{ size:11 } } }, y:{ reverse:true, min:1, max:topN, grid:{ color:'rgba(128,128,128,0.1)' }, ticks:{ font:{ size:isMobile?10:11 }, stepSize:1 }, title:{ display:true, text:i18n[currentLang].data_viz_axis_rank, font:{ size:isMobile?11:12 } } } } } }); } catch(err) { console.error('排名河流图失败', err); } }
+        return {
+            label: playerDisplayName(name), data,
+            borderColor: color,
+            backgroundColor: color,
+            borderWidth: isMobile ? 1.8 : 2.2,
+            pointRadius: isMobile ? 2 : 3,
+            pointHoverRadius: isMobile ? 4 : 6,
+            pointBackgroundColor: color,
+            pointBorderColor: theme.surface,
+            pointBorderWidth: 1.5,
+            pointHoverBackgroundColor: color,
+            pointHoverBorderColor: theme.surface,
+            pointHoverBorderWidth: 3,
+            tension: 0.32,
+            cubicInterpolationMode: 'monotone',
+            fill: false, spanGaps: false,
+            order: idx,
+            animation: { delay: ctx => (ctx.type === 'data' ? Math.min(480, ctx.dataIndex * 18 + idx * 35) : 0) }
+        };
+    });
+
+    try {
+        rankStreamChart = new Chart(canvas, {
+            type: 'line',
+            data: { labels, datasets },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 8, right: (isMobile ? 2 : 88), bottom: 2 } },
+                animation: { duration: 640, easing: 'easeOutQuart' },
+                interaction: { intersect: false, mode: 'index' },
+                onHover: (event, elements, chart) => vizHoverFocus(event, elements, chart),
+                plugins: {
+                    legend: { display: false },
+                    vizCrosshair: true,
+                    vizRankLabels: { enabled: !isMobile },
+                    tooltip: {
+                        enabled: false, external: vizTooltipHandler,
+                        itemSort: (a, b) => (a.parsed.y ?? Infinity) - (b.parsed.y ?? Infinity)
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        border: { color: theme.axis },
+                        ticks: isMobile
+                            ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, color: theme.muted, font: { size: 10 } }
+                            : { maxRotation: 0, color: theme.muted, font: { size: 11 } }
+                    },
+                    y: {
+                        reverse: true, min: 1, max: topN,
+                        grid: { color: theme.grid },
+                        border: { display: false },
+                        ticks: { color: theme.muted, font: { size: isMobile ? 10 : 11 }, stepSize: 1, padding: 6 },
+                        title: { display: true, text: i18n[currentLang].data_viz_axis_rank, color: theme.muted, font: { size: isMobile ? 11 : 12 } }
+                    }
+                }
+            }
+        });
+
+        rankStreamChart.$vizTip = tooltip => {
+            const i = tooltip.dataPoints && tooltip.dataPoints[0] ? tooltip.dataPoints[0].dataIndex : -1;
+            if (i < 0) return null;
+            const rows = streamPlayers.map(name => {
+                const r = nodeRankMaps[i].get(name);
+                if (r === undefined || r > topN) return null;
+                const pts = getPlayerScoreAtSnapshot(name, slicedTimeline[i]);
+                return {
+                    color: vizPlayerColor(name),
+                    name: playerDisplayName(name),
+                    badge: '#' + r,
+                    value: pts == null ? '' : Number(pts).toFixed(1),
+                    rank: r
+                };
+            }).filter(Boolean).sort((a, b) => a.rank - b.rank);
+            return { title: labels[i], rows };
+        };
+
+        if (typeof vizRenderLegend === 'function') vizRenderLegend('rankStreamLegend', rankStreamChart, { key: 'rankStream' });
+    } catch(err) { console.error('排名河流图失败', err); }
+}
 
 function renderComparison(playerA, playerB) { 
     const container = document.getElementById('compareResult'); 
@@ -524,7 +738,7 @@ function renderPersonalPlayerSelect() {
     const sortedPlayers = [...players].sort((a, b) => (scoreMap[b] || 0) - (scoreMap[a] || 0));
 
     const opts = sortedPlayers.map(p => `<option value="${escapeHtml(String(p))}">${escapeHtml(playerDisplayName(String(p)))}</option>`).join('');
-    sel.innerHTML = '<option value="">-- 选择球员 --</option>' + opts;
+    sel.innerHTML = `<option value="">${escapeHtml(i18n[currentLang].data_viz_select_player_ph)}</option>` + opts;
 }
 
 function getApproxScoreAtDate(playerName, targetDate, sortedLog, startScores, beforeMatch) {
@@ -851,26 +1065,33 @@ function renderPersonalStats(playerName) {
 /* 语言切换重绘（setLanguage 探测）：原地刷新姓名标签，按当前控件状态重建图表与对比区 */
 function refreshDataVizNameLabels() {
     document.querySelectorAll('#playerCheckboxList input[type="checkbox"]').forEach(cb => {
-        const span = cb.parentElement.querySelector('span');
+        const span = cb.parentElement.querySelector('.player-name');
         if (span) span.textContent = playerDisplayName(cb.value);
     });
+    updatePlayerSelectionMeta();
     ['playerASelect', 'playerBSelect', 'personalPlayerSelect', 'crRadarPlayerA', 'crRadarPlayerB'].forEach(id => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const keep = sel.value;
-        Array.from(sel.options).forEach(op => { if (op.value) op.textContent = playerDisplayName(op.value); });
+        Array.from(sel.options).forEach(op => {
+            if (op.value) op.textContent = playerDisplayName(op.value);
+            else op.textContent = i18n[currentLang].data_viz_select_player_ph;
+        });
         sel.value = keep;
     });
 }
 function dataVizMainReapplyI18n() {
     if (!document.getElementById('pointsTrendChart')) return;
+    // 切语言时把仍浮在图上的旧语言 tooltip 收掉
+    document.querySelectorAll('.viz-chart-tip').forEach(el => { el.style.display = 'none'; el.innerHTML = ''; });
     refreshDataVizNameLabels();
     const sel = getSelectedPlayers();
+    const chosen = sel.length ? sel : vizPlayerSelection;
     const dc = parseInt(document.getElementById('pointsTrendDataCount')?.value) || 20;
-    if (sel.length && pointsTrendChart) renderPointsTrend(sel, dc);
+    if (chosen.length) renderPointsTrend(chosen, dc);
     const topN = parseInt(document.getElementById('topNSelect')?.value) || 10;
     const sdc = parseInt(document.getElementById('streamDataCount')?.value) || 20;
-    if (rankStreamChart) renderRankStream(topN, sdc);
+    renderRankStream(topN, sdc);
     if (lastVizComparePair) renderComparison(lastVizComparePair[0], lastVizComparePair[1]);
     if (typeof crRerenderVizRadar === 'function') crRerenderVizRadar();
     const psel = document.getElementById('personalPlayerSelect');

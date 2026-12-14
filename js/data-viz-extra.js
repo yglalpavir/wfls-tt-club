@@ -4,7 +4,7 @@
    ======================================== */
 
 let recordBarChart = null, efficiencyScatterChart = null, matchFrequencyChart = null, scoreDistributionChart = null;
-let dataVizExtraState = { recordTopN: 10, efficiencyTopN: 15, heatmapTopN: 8, heatmapMode: 'wins', freqBucket: 'week', freqCount: 24, distBins: 10, raceFrameIndex: 0, raceMode: 'rank' };
+let dataVizExtraState = { recordTopN: 10, recordSort: 'total', efficiencyTopN: 15, heatmapTopN: 8, heatmapMode: 'wins', freqBucket: 'week', freqCount: 24, distBins: 10, raceFrameIndex: 0, raceMode: 'rank' };
 
 const RECORD_WIN_COLOR = '#52c41a';
 const RECORD_LOSS_COLOR = '#ff6b6b';
@@ -47,6 +47,7 @@ function initDataVizExtra() {
 
     // 默认渲染
     dataVizExtraState.recordTopN = parseInt(document.getElementById('recordTopN')?.value) || 10;
+    dataVizExtraState.recordSort = document.getElementById('recordSortSelect')?.value || 'total';
     dataVizExtraState.efficiencyTopN = parseInt(document.getElementById('efficiencyTopN')?.value) || 15;
     dataVizExtraState.heatmapTopN = parseInt(document.getElementById('heatmapTopN')?.value) || 8;
     dataVizExtraState.heatmapMode = document.getElementById('heatmapModeSelect')?.value === 'rate' ? 'rate' : 'wins';
@@ -69,7 +70,13 @@ function initDataVizExtra() {
         const v = clampInt(document.getElementById('recordTopN').value, 1, 50);
         document.getElementById('recordTopN').value = v;
         dataVizExtraState.recordTopN = v;
+        if (typeof vizResetLegend === 'function') vizResetLegend('recordBar');
         renderRecordBar(v);
+    });
+    document.getElementById('recordSortSelect')?.addEventListener('change', e => {
+        dataVizExtraState.recordSort = e.target.value || 'total';
+        if (typeof vizResetLegend === 'function') vizResetLegend('recordBar');
+        renderRecordBar(dataVizExtraState.recordTopN);
     });
     document.getElementById('efficiencyTopN')?.addEventListener('change', () => {
         const v = clampInt(document.getElementById('efficiencyTopN').value, 1, 100);
@@ -99,6 +106,11 @@ function initDataVizExtra() {
         dataVizExtraState.distBins = v;
         renderScoreDistribution(v);
     });
+
+    // 主题切换：战绩条按新主题色重绘
+    document.addEventListener('wflsthemechange', () => {
+        if (recordBarChart) renderRecordBar(dataVizExtraState.recordTopN);
+    });
 }
 
 function clampInt(v, min, max) {
@@ -115,20 +127,59 @@ function renderRecordBar(topN) {
     const canvas = document.getElementById('recordBarChart');
     if (!canvas) return;
     if (recordBarChart) { recordBarChart.destroy(); recordBarChart = null; }
+
     const isMobile = window.innerWidth <= 768;
+    const theme = vizTheme();
     const allPlayers = getAllPlayers();
     const stats = buildRecordStats(allPlayers);
+    const rateOf = n => {
+        const s = stats[n];
+        const decided = s.total - s.draws;
+        if (decided <= 0) return 0;
+        return (s.wins - s.draws * 0.5) / decided * 100;
+    };
+
+    const sortMode = (typeof dataVizExtraState !== 'undefined' && dataVizExtraState.recordSort) || 'total';
     const sorted = allPlayers
         .filter(n => stats[n].total > 0)
-        .sort((a, b) => stats[b].total - stats[a].total)
+        .sort((a, b) => {
+            if (sortMode === 'wins') return stats[b].wins - stats[a].wins || stats[b].total - stats[a].total;
+            if (sortMode === 'rate') return rateOf(b) - rateOf(a) || stats[b].total - stats[a].total;
+            return stats[b].total - stats[a].total || stats[b].wins - stats[a].wins;
+        })
         .slice(0, topN);
     if (!sorted.length) return;
 
     const labels = sorted.map(n => shortenPlayerName(playerDisplayName(n)));
-    // 平局按半胜半负计入（buildRecordStats 已折算），不再单列「平」数据集
     const wins = sorted.map(n => Math.round(stats[n].wins * 10) / 10);
     const losses = sorted.map(n => Math.round(stats[n].losses * 10) / 10);
-    const fullNames = sorted;
+    const totals = sorted.map(n => stats[n].total);
+    const rates = sorted.map(n => Math.round(rateOf(n)));
+    const matchesSuffix = (i18n[currentLang] || {}).chart_matches_suffix || ' 场';
+
+    // 行多时把画布拉高，避免 30 名球员挤在 420px 里
+    const figure = canvas.parentNode;
+    if (figure && figure.classList.contains('viz-chart-figure')) {
+        figure.style.height = Math.max(isMobile ? 300 : 340, sorted.length * (isMobile ? 30 : 32) + 62) + 'px';
+    }
+
+    // 行名自己画：分类轴对中英文名字的测量偏窄，会把首字裁到画布外
+    const labelSize = isMobile ? 10 : 11;
+    const labelFont = `500 ${labelSize}px ${typeof vizChartFontFamily === 'function'
+        ? vizChartFontFamily()
+        : 'Poppins, "Noto Sans SC", sans-serif'}`;
+    const measure = (txt) => (typeof vizTextWidth === 'function' ? vizTextWidth(txt, labelFont) : String(txt).length * labelSize);
+    let labelPad = Math.ceil(labels.reduce((w, l) => Math.max(w, measure(l)), 0)) + 22;
+    const wrapWidth = (canvas.parentNode && canvas.parentNode.clientWidth) || canvas.clientWidth || 0;
+    if (wrapWidth) labelPad = Math.min(labelPad, Math.round(wrapWidth * 0.4));
+    labelPad = Math.max(64, labelPad);
+
+    const barColor = (color) => ctx => {
+        const chart = ctx.chart;
+        const band = chart.$vizRowBand;
+        if (band != null && ctx.dataIndex !== band) return vizAlpha(color, 0.22);
+        return vizBarGradient(chart, color);
+    };
 
     try {
         recordBarChart = new Chart(canvas, {
@@ -136,32 +187,84 @@ function renderRecordBar(topN) {
             data: {
                 labels,
                 datasets: [
-                    { label: i18n[currentLang].data_viz_win, data: wins, backgroundColor: RECORD_WIN_COLOR, borderRadius: 4 },
-                    { label: i18n[currentLang].data_viz_loss, data: losses, backgroundColor: RECORD_LOSS_COLOR, borderRadius: 4 }
+                    {
+                        label: i18n[currentLang].data_viz_win, data: wins,
+                        backgroundColor: barColor(RECORD_WIN_COLOR),
+                        hoverBackgroundColor: RECORD_WIN_COLOR,
+                        stack: 'records', borderRadius: 5, borderSkipped: false,
+                        barPercentage: 0.72, categoryPercentage: 0.84,
+                        animation: { delay: ctx => (ctx.type === 'data' ? Math.min(360, ctx.dataIndex * 26) : 0) }
+                    },
+                    {
+                        label: i18n[currentLang].data_viz_loss, data: losses,
+                        backgroundColor: barColor(RECORD_LOSS_COLOR),
+                        hoverBackgroundColor: RECORD_LOSS_COLOR,
+                        stack: 'records', borderRadius: 5, borderSkipped: false,
+                        barPercentage: 0.72, categoryPercentage: 0.84,
+                        animation: { delay: ctx => (ctx.type === 'data' ? Math.min(360, ctx.dataIndex * 26 + 60) : 0) }
+                    }
                 ]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 indexAxis: 'y',
+                layout: { padding: { left: labelPad } },
+                animation: { duration: 620, easing: 'easeOutQuart' },
                 // axis:'y' 必需：index 模式默认按 x 取最近项，横向条形图会命中错误的行
                 interaction: { intersect: false, mode: 'index', axis: 'y' },
+                onHover: (event, elements, chart) => {
+                    const idx = elements && elements.length ? elements[0].index : null;
+                    if (chart.$vizRowBand === idx) return;
+                    chart.$vizRowBand = idx;
+                    chart.update('none');
+                },
                 plugins: {
-                    legend: { position: 'bottom', labels: { usePointStyle: true, padding: isMobile ? 10 : 16, font: { size: isMobile ? 10 : 11, family: "'Poppins', sans-serif" }, boxWidth: isMobile ? 11 : 12 } },
-                    tooltip: {
-                        backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8,
-                        position: 'recordFollowMouse',
-                        callbacks: {
-                            title: items => fullNames[items[0]?.dataIndex] || '',
-                            label: ctx => `${ctx.dataset.label}: ${ctx.raw}${(i18n[currentLang] || {}).chart_matches_suffix || ' 场'}`
-                        }
-                    }
+                    legend: { display: false },
+                    vizRowBand: true,
+                    vizRowLabels: { labels, font: labelFont, color: theme.text },
+                    vizRecordStats: { wins, losses, rates },
+                    tooltip: { enabled: false, external: vizTooltipHandler }
                 },
                 scales: {
-                    x: { beginAtZero: true, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, callback: value => Number.isInteger(value) ? value : '' }, title: { display: true, text: i18n[currentLang].data_viz_axis_matches, font: { size: isMobile ? 11 : 12 } } },
-                    y: { grid: { display: false }, ticks: { font: { size: isMobile ? 10 : 11 } } }
+                    x: {
+                        beginAtZero: true, stacked: true, grace: '22%',
+                        grid: { color: theme.grid },
+                        border: { display: false },
+                        ticks: { color: theme.muted, font: { size: isMobile ? 10 : 11 }, callback: value => Number.isInteger(value) ? value : '' },
+                        title: { display: !isMobile, text: i18n[currentLang].data_viz_axis_matches, color: theme.muted, font: { size: 12 } }
+                    },
+                    y: {
+                        stacked: true,
+                        grid: { display: false },
+                        border: { display: false },
+                        ticks: { display: false }
+                    }
                 }
             }
         });
+
+        recordBarChart.$vizTip = tooltip => {
+            const i = tooltip.dataPoints && tooltip.dataPoints[0] ? tooltip.dataPoints[0].dataIndex : -1;
+            if (i < 0 || !sorted[i]) return null;
+            return {
+                title: playerDisplayName(sorted[i]),
+                note: `${i18n[currentLang].data_viz_total} ${totals[i]} · ${i18n[currentLang].data_viz_winrate} ${rates[i]}%`,
+                rows: [
+                    { color: RECORD_WIN_COLOR, name: i18n[currentLang].data_viz_win, value: wins[i] + matchesSuffix },
+                    { color: RECORD_LOSS_COLOR, name: i18n[currentLang].data_viz_loss, value: losses[i] + matchesSuffix }
+                ]
+            };
+        };
+
+        canvas.onmouseleave = () => {
+            if (!recordBarChart) return;
+            recordBarChart.$vizRowBand = null;
+            recordBarChart.update('none');
+        };
+
+        if (typeof vizRenderLegend === 'function') {
+            vizRenderLegend('recordBarLegend', recordBarChart, { key: 'recordBar', colors: [RECORD_WIN_COLOR, RECORD_LOSS_COLOR] });
+        }
     } catch (err) { console.error('战绩条形图失败', err); }
 }
 
