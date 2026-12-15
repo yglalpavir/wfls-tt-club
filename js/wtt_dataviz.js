@@ -6,8 +6,16 @@
 let wttPointsTrendChart = null, wttRankStreamChart = null;
 let wttCurrentCompare = null;  // 当前对比的球员对（语言切换时重渲染用）
 let wttDataVizSettings = null;  // 折线图设置（从 data/data_viz-settings.json 加载）
+let wttPlayerSelection = [];
+const WTT_MAX_TREND_PLAYERS = 15;
 const WTT_CHART_COLORS = ['#4da3ff','#ff6b6b','#52c41a','#f5c542','#ff9f43','#a55eea','#26de81','#fd79a8','#45b7d1','#f78fb3','#3dc1d3','#e66767','#778beb','#f5cd79','#cf6a87','#786fa6','#f8a5c2','#63cdda','#ea8685','#596275'];
 const WTT_MOBILE_STREAM_POINTS_MAX = 12;
+
+function wttVizNodeLabel(node, isMobile) {
+    const s = getNodeDisplayLabel(node) || '';
+    if (!isMobile) return s;
+    return String(s).replace(/^\d{4}年/, '').replace(/,\s*\d{4}$/, '');
+}
 
 /**
  * 根据数据点数量从 settings tiers 中匹配最佳参数档位
@@ -157,9 +165,10 @@ function initWttDataViz() {
         // 两个脚本加载顺序不定：extra 板块晚加载也在这里兜底同步一次开关状态
         wttDataVizExtraState.activeOnly = !!(typeof wttDataVizExtraState !== 'undefined' && wttDataVizExtraState.activeOnly);
         wttRenderPlayerCheckboxes();
+        wttInitPlayerSelectorControls();
         wttRenderCompareSelects();
         const pool = wttApplyActiveFilter(players);
-        const dp = (pool.length ? pool : players).slice(0, Math.min(8, (pool.length ? pool : players).length));
+        const dp = wttPlayerSelection.length ? wttPlayerSelection.slice() : (pool.length ? pool : players).slice(0, Math.min(8, (pool.length ? pool : players).length));
         const defaultDataCount = parseInt(document.getElementById('wttPointsTrendDataCount')?.value) || 20;
         wttRenderPointsTrend(dp, defaultDataCount);
         let defaultStreamCount = parseInt(document.getElementById('wttStreamDataCount')?.value) || 20;
@@ -174,7 +183,8 @@ function initWttDataViz() {
         document.getElementById('wttApplyPointsTrend')?.addEventListener('click', () => {
             const sel = wttGetSelectedPlayers();
             if (!sel.length) { alert(i18n[currentLang].wtt_alert_select_one); return; }
-            if (sel.length > 15) { alert(i18n[currentLang].wtt_alert_max); return; }
+            if (sel.length > WTT_MAX_TREND_PLAYERS) { alert(i18n[currentLang].wtt_alert_max); return; }
+            wttPlayerSelection = sel.slice(0, WTT_MAX_TREND_PLAYERS);
             const dc = parseInt(document.getElementById('wttPointsTrendDataCount')?.value) || 20;
             wttRenderPointsTrend(sel, dc);
         });
@@ -189,7 +199,11 @@ function initWttDataViz() {
 
     document.getElementById('wttPointsTrendDataCount')?.addEventListener('change', () => {
         const sel = wttGetSelectedPlayers();
-        if (!sel.length) { sel.push(...players.slice(0, Math.min(8, players.length))); }
+        if (!sel.length) {
+            const fallback = wttPlayerSelection.length ? wttPlayerSelection.slice() : players.slice(0, Math.min(8, players.length));
+            sel.push(...fallback);
+        }
+        if (!sel.length) return;
         const dc = parseInt(document.getElementById('wttPointsTrendDataCount')?.value) || 20;
         wttRenderPointsTrend(sel, dc);
     });
@@ -198,10 +212,12 @@ function initWttDataViz() {
         if (isNaN(v) || v < 1) v = 1;
         if (v > 20) v = 20;
         e.target.value = v;
+        if (typeof vizResetLegend === 'function') vizResetLegend('wttRankStream');
         const dc = parseInt(document.getElementById('wttStreamDataCount')?.value) || 20;
         wttRenderRankStream(v, dc);
     });
     document.getElementById('wttStreamDataCount')?.addEventListener('change', () => {
+        if (typeof vizResetLegend === 'function') vizResetLegend('wttRankStream');
         const topN = parseInt(document.getElementById('wttTopNSelect')?.value) || 10;
         const dc = parseInt(document.getElementById('wttStreamDataCount')?.value) || 20;
         wttRenderRankStream(topN, dc);
@@ -212,6 +228,16 @@ function initWttDataViz() {
         if (pa === pb) { alert(i18n[currentLang].wtt_alert_diff); return; }
         wttCurrentCompare = { a: pa, b: pb };
         wttRenderComparison(pa, pb);
+    });
+    document.addEventListener('wflsthemechange', () => {
+        if (typeof vizRefreshPlayerColors === 'function') vizRefreshPlayerColors();
+        const sel = wttGetSelectedPlayers();
+        const chosen = sel.length ? sel : wttPlayerSelection;
+        const dc = parseInt(document.getElementById('wttPointsTrendDataCount')?.value) || 20;
+        if (chosen.length && wttPointsTrendChart) wttRenderPointsTrend(chosen, dc);
+        const topN = parseInt(document.getElementById('wttTopNSelect')?.value) || 10;
+        const sdc = parseInt(document.getElementById('wttStreamDataCount')?.value) || 20;
+        if (wttRankStreamChart) wttRenderRankStream(topN, sdc);
     });
     console.log('[WttDataViz] 初始化完成');
     });  // ← 关闭 wttLoadDataVizSettings().then()
@@ -226,8 +252,9 @@ function initWttDataViz() {
             if (isMobile !== lastIsMobile) {
                 lastIsMobile = isMobile;
                 const sel = wttGetSelectedPlayers();
+                const chosen = sel.length ? sel : wttPlayerSelection;
                 const dc = parseInt(document.getElementById('wttPointsTrendDataCount')?.value) || 20;
-                if (sel.length && wttPointsTrendChart) wttRenderPointsTrend(sel, dc);
+                if (chosen.length && wttPointsTrendChart) wttRenderPointsTrend(chosen, dc);
                 const topN = parseInt(document.getElementById('wttTopNSelect')?.value) || 10;
                 const sdc = parseInt(document.getElementById('wttStreamDataCount')?.value) || 20;
                 if (wttRankStreamChart) wttRenderRankStream(topN, sdc);
@@ -297,16 +324,31 @@ function wttGetSelectedPlayers() {
     return Array.from(document.querySelectorAll('#wttPlayerCheckboxList input[type="checkbox"]:checked')).map(cb => cb.value);
 }
 
+function wttUpdatePlayerSelectionMeta() {
+    const el = document.getElementById('wttPlayerSelectedCount');
+    const n = document.querySelectorAll('#wttPlayerCheckboxList input[type="checkbox"]:checked').length;
+    wttPlayerSelection = wttGetSelectedPlayers();
+    if (el) el.textContent = (i18n[currentLang].data_viz_selected_count || '{n} / {max}')
+        .replace('{n}', n).replace('{max}', WTT_MAX_TREND_PLAYERS);
+    const list = document.getElementById('wttPlayerCheckboxList');
+    if (list) list.querySelectorAll('.player-checkbox-item').forEach(item => {
+        item.classList.toggle('checked', !!item.querySelector('input')?.checked);
+    });
+}
+
 // ============ 球员选择复选框 ============
 
 function wttRenderPlayerCheckboxes() {
     const container = document.getElementById('wttPlayerCheckboxList');
     if (!container) return;
 
+    // 颜色分配依赖积分顺序，数据变化后重建一次
+    if (typeof vizRefreshPlayerColors === 'function') vizRefreshPlayerColors();
+
     // 「仅显示当前活跃球员」开关打开时，非本赛季球员直接从列表里隐去
     const players = wttApplyActiveFilter(wttGetAllPlayers());
     if (!players.length) {
-        container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);">' + i18n[currentLang].wtt_no_players + '</div>';
+        container.innerHTML = '<div class="viz-player-empty">' + escapeHtml(i18n[currentLang].wtt_no_players) + '</div>';
         return;
     }
 
@@ -348,19 +390,62 @@ function wttRenderPlayerCheckboxes() {
     // 按积分降序排列
     const sortedPlayers = [...players].sort((a, b) => (scoreMap[b] || 0) - (scoreMap[a] || 0));
 
-    container.innerHTML = sortedPlayers.map((name, i) => {
-        const checked = i < 8 ? 'checked' : '';
+    // 保留上一次的选择；首次进入默认前 8 名
+    const keep = wttPlayerSelection.length ? wttPlayerSelection.filter(n => sortedPlayers.includes(n)) : sortedPlayers.slice(0, 8);
+    wttPlayerSelection = keep.slice(0, WTT_MAX_TREND_PLAYERS);
+
+    container.innerHTML = sortedPlayers.map((name) => {
+        const checked = wttPlayerSelection.includes(name);
         const pts = scoreMap[name] !== undefined ? scoreMap[name].toFixed(1) : '-';
-        return `<label class="player-checkbox-item ${i<5?'checked':''}"><input type="checkbox" value="${escapeHtml(String(name))}" ${checked}><span>${escapeHtml(String(name))}</span><span class="player-rank">${pts}</span></label>`;
+        const display = String(name);
+        return `<label class="player-checkbox-item${checked ? ' checked' : ''}" data-name="${escapeHtml(String(name))}" data-search="${escapeHtml(display.toLowerCase())}">` +
+            `<input type="checkbox" value="${escapeHtml(String(name))}" ${checked ? 'checked' : ''}>` +
+            `<span class="viz-dot" style="background:${vizPlayerColor(name)}" aria-hidden="true"></span>` +
+            `<span class="player-name">${escapeHtml(display)}</span>` +
+            `<span class="player-rank">${pts}</span></label>`;
     }).join('');
 
-    container.querySelectorAll('.player-checkbox-item').forEach(item => {
-        item.addEventListener('click', e => {
-            if (e.target.tagName === 'INPUT') return;
-            const cb = item.querySelector('input');
-            cb.checked = !cb.checked;
-            item.classList.toggle('checked', cb.checked);
+    wttUpdatePlayerSelectionMeta();
+}
+
+function wttInitPlayerSelectorControls() {
+    const container = document.getElementById('wttPlayerCheckboxList');
+    if (!container) return;
+
+    container.addEventListener('change', e => {
+        const cb = e.target.closest('input[type="checkbox"]');
+        if (!cb) return;
+        const checkedCount = container.querySelectorAll('input[type="checkbox"]:checked').length;
+        if (cb.checked && checkedCount > WTT_MAX_TREND_PLAYERS) {
+            cb.checked = false;
+            alert(i18n[currentLang].wtt_alert_max);
+        }
+        wttUpdatePlayerSelectionMeta();
+    });
+
+    const search = document.getElementById('wttPlayerSearchInput');
+    search?.addEventListener('input', () => {
+        const q = String(search.value || '').trim().toLowerCase();
+        container.querySelectorAll('.player-checkbox-item').forEach(item => {
+            const hit = !q || (item.getAttribute('data-search') || '').includes(q);
+            item.style.display = hit ? '' : 'none';
         });
+    });
+
+    document.getElementById('wttPlayerSelectAll')?.addEventListener('click', () => {
+        const items = Array.from(container.querySelectorAll('.player-checkbox-item')).filter(i => i.style.display !== 'none');
+        for (const item of items) {
+            const cb = item.querySelector('input');
+            if (!cb || cb.checked) continue;
+            if (container.querySelectorAll('input[type="checkbox"]:checked').length >= WTT_MAX_TREND_PLAYERS) break;
+            cb.checked = true;
+        }
+        wttUpdatePlayerSelectionMeta();
+    });
+
+    document.getElementById('wttPlayerSelectClear')?.addEventListener('click', () => {
+        container.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+        wttUpdatePlayerSelectionMeta();
     });
 }
 
@@ -496,6 +581,7 @@ function wttGetPlayerRankAtSnapshot(playerName, timelineEntry) {
 function wttRenderPointsTrend(playerNames, dataCount) {
     const canvas = document.getElementById('wttPointsTrendChart');
     if (!canvas || !wttRankingTimeline.length) return;
+    if (!playerNames || !playerNames.length) return;
     if (wttPointsTrendChart) { wttPointsTrendChart.destroy(); wttPointsTrendChart = null; }
 
     dataCount = Math.max(2, Math.min(dataCount || 20, wttRankingTimeline.length));
@@ -504,31 +590,45 @@ function wttRenderPointsTrend(playerNames, dataCount) {
     const isMobile = window.innerWidth <= 768;
     const mobileScale = (wttDataVizSettings && wttDataVizSettings.mobile) ? wttDataVizSettings.mobile : { pointRadiusScale: 0.5, borderWidthScale: 0.8, pointHoverExtraScale: 0.7 };
 
-    // 🔥 根据数据点数量匹配最佳参数档位
+    // 根据数据点数量匹配最佳参数档位
     const tier = wttGetDataVizTier(dataCount);
     const tension = tier.tension;
     const pointRadius = isMobile
-        ? Math.round(tier.pointRadius * (mobileScale.pointRadiusScale || 0.5))
+        ? Math.max(1, Math.round(tier.pointRadius * (mobileScale.pointRadiusScale || 0.5)))
         : tier.pointRadius;
     const pointHoverRadius = pointRadius + (isMobile
         ? Math.round(tier.pointHoverExtra * (mobileScale.pointHoverExtraScale || 0.7))
-        : tier.pointHoverExtra);
+        : tier.pointHoverExtra) + 1;
     const borderWidth = isMobile
         ? tier.borderWidth * (mobileScale.borderWidthScale || 0.8)
         : tier.borderWidth;
+    const theme = vizTheme();
 
-    const labels = slicedTimeline.map(t => getNodeDisplayLabel(t));
+    const labels = slicedTimeline.map(t => wttVizNodeLabel(t, isMobile));
+    const rankByPlayer = {};
     const datasets = playerNames.map((name, idx) => {
+        const color = vizPlayerColor(name);
         const data = slicedTimeline.map(t => wttGetPlayerScoreAtSnapshot(name, t));
+        rankByPlayer[name] = slicedTimeline.map(t => wttGetPlayerRankAtSnapshot(name, t));
         return {
-            label: name, data,
-            borderColor: WTT_CHART_COLORS[idx % WTT_CHART_COLORS.length],
-            backgroundColor: WTT_CHART_COLORS[idx % WTT_CHART_COLORS.length] + '20',
+            label: String(name), data,
+            borderColor: color,
+            backgroundColor: ctx => vizAreaGradient(ctx.chart, color, 0.15, 0.0),
             borderWidth: borderWidth,
             pointRadius: pointRadius,
             pointHoverRadius: pointHoverRadius,
+            pointBackgroundColor: theme.surface,
+            pointBorderColor: color,
+            pointBorderWidth: Math.min(2, Math.max(1, borderWidth)),
+            pointHoverBackgroundColor: color,
+            pointHoverBorderColor: theme.surface,
+            pointHoverBorderWidth: 3,
             tension: tension,
-            fill: false, spanGaps: true
+            cubicInterpolationMode: 'default',
+            fill: 'origin',
+            spanGaps: true,
+            order: idx,
+            animation: { delay: ctx => (ctx.type === 'data' ? Math.min(420, ctx.dataIndex * 16 + idx * 45) : 0) }
         };
     });
 
@@ -537,21 +637,61 @@ function wttRenderPointsTrend(playerNames, dataCount) {
             type: 'line', data: { labels, datasets },
             options: {
                 responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 8, right: isMobile ? 2 : 10 } },
+                animation: { duration: 620, easing: 'easeOutQuart' },
                 interaction: { intersect: false, mode: 'index' },
+                onHover: (event, elements, chart) => vizHoverFocus(event, elements, chart),
                 plugins: {
-                    legend: {
-                        position: 'bottom',
-                        display: !isMobile,
-                        labels: { usePointStyle: true, padding: isMobile ? 12 : 20, font: { size: isMobile ? 11 : 12, family: "'Poppins', sans-serif" }, boxWidth: isMobile ? 11 : 12 }
-                    },
-                    tooltip: { backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8, itemSort: (a, b) => (b.parsed.y ?? -Infinity) - (a.parsed.y ?? -Infinity), callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw.toFixed(1)}` } }
+                    legend: { display: false },
+                    vizCrosshair: true,
+                    vizRankLabels: { enabled: false },
+                    tooltip: {
+                        enabled: false, external: vizTooltipHandler,
+                        itemSort: (a, b) => (b.parsed.y ?? -Infinity) - (a.parsed.y ?? -Infinity)
+                    }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
-                    y: { beginAtZero: false, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 } }, title: { display: true, text: i18n[currentLang].wtt_axis_points, font: { size: isMobile ? 11 : 12 } } }
+                    x: {
+                        grid: { display: false },
+                        border: { color: theme.axis },
+                        ticks: isMobile
+                            ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, color: theme.muted, font: { size: 10 } }
+                            : { maxRotation: 0, color: theme.muted, font: { size: 11 } }
+                    },
+                    y: {
+                        beginAtZero: false, grace: '8%',
+                        grid: { color: theme.grid },
+                        border: { display: false },
+                        ticks: { color: theme.muted, font: { size: isMobile ? 10 : 11 }, padding: 6 },
+                        title: { display: true, text: i18n[currentLang].wtt_axis_points, color: theme.muted, font: { size: isMobile ? 11 : 12 } }
+                    }
                 }
             }
         });
+
+        // HTML tooltip：名次徽章 + 积分，按当前值排序
+        wttPointsTrendChart.$vizTip = tooltip => {
+            const i = tooltip.dataPoints && tooltip.dataPoints[0] ? tooltip.dataPoints[0].dataIndex : -1;
+            if (i < 0) return null;
+            const rows = playerNames.map(name => {
+                const v = wttGetPlayerScoreAtSnapshot(name, slicedTimeline[i]);
+                if (v == null) return null;
+                const rank = (rankByPlayer[name] || [])[i];
+                return {
+                    color: vizPlayerColor(name),
+                    name: String(name),
+                    badge: rank ? i18n[currentLang].wtt_rank_suffix.replace('{n}', rank) : '',
+                    value: Number(v).toFixed(1),
+                    raw: v
+                };
+            }).filter(Boolean).sort((a, b) => b.raw - a.raw);
+            return {
+                title: labels[i],
+                rows: rows.map(r => ({ color: r.color, name: r.name, badge: r.badge, value: r.value }))
+            };
+        };
+
+        if (typeof vizRenderLegend === 'function') vizRenderLegend('wttPointsTrendLegend', wttPointsTrendChart, { key: 'wttPointsTrend' });
     } catch(err) { console.error('WTT积分趋势图失败', err); }
 }
 
@@ -562,14 +702,15 @@ function wttRenderRankStream(topN, dataCount) {
     if (!canvas || !wttRankingTimeline.length) return;
     if (wttRankStreamChart) { wttRankStreamChart.destroy(); wttRankStreamChart = null; }
 
+    topN = Math.max(1, Math.min(topN || 10, 20));
     // 排名变化河流图不展示赛季初始积分节点（该节点非比赛产生，画入会在赛季边界形成假平台）
     const timelineNoInitial = wttRankingTimeline.filter(t => !t.isInitial);
     // 取最近 dataCount 个数据点
     dataCount = Math.max(2, Math.min(dataCount || 20, timelineNoInitial.length));
     const slicedTimeline = timelineNoInitial.slice(-dataCount);
-
     const isMobile = window.innerWidth <= 768;
-    const labels = slicedTimeline.map(t => getNodeDisplayLabel(t));
+    const theme = vizTheme();
+    const labels = slicedTimeline.map(t => wttVizNodeLabel(t, isMobile));
 
     // 每个节点各自的并列名次表（1,2,2,4 式，与排行榜显示口径一致）
     const nodeRankMaps = slicedTimeline.map(t => {
@@ -590,7 +731,6 @@ function wttRenderRankStream(topN, dataCount) {
             }
         }
     });
-    topN = Math.max(1, Math.min(topN || 10, 20));
     const streamPlayers = [...inTop.entries()]
         .sort((a, b) => a[1].lastIdx - b[1].lastIdx || a[1].last - b[1].last)
         .map(([name]) => name);
@@ -603,16 +743,25 @@ function wttRenderRankStream(topN, dataCount) {
             const r = nodeRankMaps[i].get(name);
             return (r !== undefined && r <= topN) ? r : null;
         });
-        const color = WTT_CHART_COLORS[idx % WTT_CHART_COLORS.length];
+        const color = vizPlayerColor(name);
         return {
-            label: name, data,
+            label: String(name), data,
             borderColor: color,
-            borderWidth: isMobile ? 1.5 : 2,
+            backgroundColor: color,
+            borderWidth: isMobile ? 1.8 : 2.2,
             pointRadius: isMobile ? 2 : 3,
             pointHoverRadius: isMobile ? 4 : 6,
             pointBackgroundColor: color,
+            pointBorderColor: theme.surface,
+            pointBorderWidth: 1.5,
             pointHoverBackgroundColor: color,
-            tension: 0.4, fill: false, spanGaps: false
+            pointHoverBorderColor: theme.surface,
+            pointHoverBorderWidth: 3,
+            tension: 0.32,
+            cubicInterpolationMode: 'monotone',
+            fill: false, spanGaps: false,
+            order: idx,
+            animation: { delay: ctx => (ctx.type === 'data' ? Math.min(480, ctx.dataIndex * 18 + idx * 35) : 0) }
         };
     });
 
@@ -621,21 +770,57 @@ function wttRenderRankStream(topN, dataCount) {
             type: 'line', data: { labels, datasets },
             options: {
                 responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 8, right: (isMobile ? 2 : 88), bottom: 2 } },
+                animation: { duration: 640, easing: 'easeOutQuart' },
                 interaction: { intersect: false, mode: 'index' },
+                onHover: (event, elements, chart) => vizHoverFocus(event, elements, chart),
                 plugins: {
                     legend: { display: false },
+                    vizCrosshair: true,
+                    vizRankLabels: { enabled: !isMobile },
                     tooltip: {
-                        backgroundColor: 'rgba(26,29,40,0.9)', titleFont: { size: isMobile ? 12 : 13 }, bodyFont: { size: isMobile ? 11 : 12 }, padding: isMobile ? 8 : 12, cornerRadius: 8,
-                        itemSort: (a, b) => (a.parsed.y ?? Infinity) - (b.parsed.y ?? Infinity),
-                        callbacks: { label: ctx => `${ctx.dataset.label}: ${i18n[currentLang].wtt_rank_suffix.replace('{n}', ctx.raw)}` }
+                        enabled: false, external: vizTooltipHandler,
+                        itemSort: (a, b) => (a.parsed.y ?? Infinity) - (b.parsed.y ?? Infinity)
                     }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: isMobile ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, font: { size: 10 } } : { maxRotation: 0, font: { size: 11 } } },
-                    y: { reverse: true, min: 1, max: topN, grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: isMobile ? 10 : 11 }, stepSize: 1 }, title: { display: true, text: i18n[currentLang].wtt_axis_rank, font: { size: isMobile ? 11 : 12 } } }
+                    x: {
+                        grid: { display: false },
+                        border: { color: theme.axis },
+                        ticks: isMobile
+                            ? { autoSkip: true, maxTicksLimit: 5, autoSkipPadding: 10, maxRotation: 0, color: theme.muted, font: { size: 10 } }
+                            : { maxRotation: 0, color: theme.muted, font: { size: 11 } }
+                    },
+                    y: {
+                        reverse: true, min: 1, max: topN,
+                        grid: { color: theme.grid },
+                        border: { display: false },
+                        ticks: { color: theme.muted, font: { size: isMobile ? 10 : 11 }, stepSize: 1, padding: 6 },
+                        title: { display: true, text: i18n[currentLang].wtt_axis_rank, color: theme.muted, font: { size: isMobile ? 11 : 12 } }
+                    }
                 }
             }
         });
+
+        wttRankStreamChart.$vizTip = tooltip => {
+            const i = tooltip.dataPoints && tooltip.dataPoints[0] ? tooltip.dataPoints[0].dataIndex : -1;
+            if (i < 0) return null;
+            const rows = streamPlayers2.map(name => {
+                const r = nodeRankMaps[i].get(name);
+                if (r === undefined || r > topN) return null;
+                const pts = wttGetPlayerScoreAtSnapshot(name, slicedTimeline[i]);
+                return {
+                    color: vizPlayerColor(name),
+                    name: String(name),
+                    badge: '#' + r,
+                    value: pts == null ? '' : Number(pts).toFixed(1),
+                    rank: r
+                };
+            }).filter(Boolean).sort((a, b) => a.rank - b.rank);
+            return { title: labels[i], rows };
+        };
+
+        if (typeof vizRenderLegend === 'function') vizRenderLegend('wttRankStreamLegend', wttRankStreamChart, { key: 'wttRankStream' });
     } catch(err) { console.error('WTT排名河流图失败', err); }
 }
 
@@ -843,9 +1028,12 @@ function wttRenderComparison(playerA, playerB) {
 // 语言切换时重绘图表（覆盖 wtt_common.js 中的同名函数）
 function wttReapplyI18n() {
     wttUpdatePageCategoryDisplay();
+    document.querySelectorAll('.viz-chart-tip').forEach(el => { el.style.display = 'none'; el.innerHTML = ''; });
+    if (typeof wttUpdatePlayerSelectionMeta === 'function') wttUpdatePlayerSelectionMeta();
     const sel = wttGetSelectedPlayers();
+    const chosen = sel.length ? sel : wttPlayerSelection;
     const dc = parseInt(document.getElementById('wttPointsTrendDataCount')?.value) || 20;
-    if (sel.length) wttRenderPointsTrend(sel, dc);
+    if (chosen.length) wttRenderPointsTrend(chosen, dc);
     const topN = parseInt(document.getElementById('wttTopNSelect')?.value) || 10;
     const sdc = parseInt(document.getElementById('wttStreamDataCount')?.value) || 20;
     if (wttRankStreamChart) wttRenderRankStream(topN, sdc);

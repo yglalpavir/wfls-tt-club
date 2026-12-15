@@ -1,7 +1,7 @@
 /* ========================================
    viz-chart-ui.js - 数据可视化图表的共用外观层
    稳定配色 / 渐变 / 十字准线 / 悬停聚焦 / 自定义图例 / HTML tooltip
-   只被 data_viz.html 使用，必须在 data-viz.js 之前加载
+   被 data_viz.html 与 wtt_dataviz.html 共用，必须在各自页面脚本之前加载
    ======================================== */
 
 const VIZ_PALETTE = ['#4da3ff', '#ff6b6b', '#52c41a', '#f5c542', '#ff9f43', '#a55eea', '#26de81', '#fd79a8', '#45b7d1', '#f78fb3', '#3dc1d3', '#e66767', '#778beb', '#f5cd79', '#cf6a87', '#786fa6', '#f8a5c2', '#63cdda', '#ea8685', '#596275'];
@@ -59,8 +59,26 @@ let VIZ_PLAYER_COLOR_MAP = null;
 function vizBuildPlayerColorMap() {
     const map = new Map();
     try {
-        const names = (typeof getAllPlayers === 'function') ? getAllPlayers() : [];
-        const scores = (typeof getCurrentSeasonFallbackScores === 'function') ? getCurrentSeasonFallbackScores() : {};
+        let names = [];
+        let scores = {};
+        if (typeof getAllPlayers === 'function') {
+            names = getAllPlayers();
+            scores = (typeof getCurrentSeasonFallbackScores === 'function') ? getCurrentSeasonFallbackScores() : {};
+        } else if (typeof wttGetAllPlayers === 'function') {
+            names = wttGetAllPlayers();
+            scores = (typeof wttBuildCurrentScoreMap === 'function') ? wttBuildCurrentScoreMap() : {};
+            if (!scores || !Object.keys(scores).length) {
+                const tl = (typeof wttRankingTimeline !== 'undefined' && wttRankingTimeline) ? wttRankingTimeline : [];
+                const last = tl.length ? tl[tl.length - 1] : null;
+                scores = {};
+                if (last && last.data) {
+                    for (const p of last.data) {
+                        const n = p['姓名'];
+                        if (n != null && scores[n] === undefined) scores[n] = p['当前积分'] || 0;
+                    }
+                }
+            }
+        }
         const sorted = [...names].sort((a, b) => (scores[b] || 0) - (scores[a] || 0));
         sorted.forEach((n, i) => map.set(n, VIZ_PALETTE[i % VIZ_PALETTE.length]));
     } catch (e) { /* 数据未就绪时退回哈希取色 */ }
