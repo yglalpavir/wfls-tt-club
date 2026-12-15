@@ -520,7 +520,7 @@ for p in plist:
                 bad_joindate += 1
                 err(f"players.json：{nm} 的 joinDate（{jd_s}）在未来（今日 {today}）")
             fs = first_seen.get(nm)
-            if fs and jd_s < fs:
+            if fs and jd_s > fs:
                 bad_joindate += 1
                 err(f"players.json：{nm} 的 joinDate（{jd_s}）晚于其 score-log 首现日期（{fs}）——加入前不可能有比赛记录")
     # hand/grip/style（持拍手/握板方式/打法）及对应 *_en：可选自由文本，存在时须为字符串；空 = 前台不展示
