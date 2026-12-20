@@ -14,6 +14,28 @@ let singlesLogData = [];
 let doublesLogData = [];
 let doublesInitialScoresData = null;   // { initialScores: {组合串: 首赛日两人单打分平均} }
 
+/* ===== 移动端积分明细：紧密排列（表格）偏好 =====
+   勾选状态写入 localStorage，弹窗重开/刷新后保持；仅社团排名弹窗（.sd-cards）生效 */
+const SD_COMPACT_KEY = 'wfls-score-detail-compact.v1';
+let scoreDetailCompact = safeStorage.get(SD_COMPACT_KEY) === '1';
+
+function sdSyncCompactToggle() {
+    const cb = document.getElementById('scoreDetailCompactToggle');
+    if (cb) cb.checked = scoreDetailCompact;
+    const card = scoreDetailModal && scoreDetailModal.querySelector('.score-detail-modal');
+    if (card) card.classList.toggle('sd-dense', scoreDetailCompact && card.classList.contains('sd-cards'));
+}
+(function bindScoreDetailCompactToggle() {
+    const cb = document.getElementById('scoreDetailCompactToggle');
+    if (!cb) return;
+    cb.checked = scoreDetailCompact;
+    cb.addEventListener('change', () => {
+        scoreDetailCompact = cb.checked;
+        safeStorage.set(SD_COMPACT_KEY, scoreDetailCompact ? '1' : '0');
+        sdSyncCompactToggle();
+    });
+})();
+
 /* 比分列仅在该球员窗口内存在含「比分/局分」的记录时显示（存量旧数据无比分，避免空列） */
 function toggleScoreDetailScoreCol(show) { const th = document.getElementById('scoreDetailScoreHead'); if (th) th.style.display = show ? '' : 'none'; }
 
@@ -157,6 +179,7 @@ function showScoreDetail(playerName, snapshotDate) {
     /* 社团排名弹窗在移动端用卡片式账单；WTT 弹窗共用同一套标记，故样式挂在 .sd-cards 上 */
     const sdCard = scoreDetailModal.querySelector('.score-detail-modal');
     if (sdCard) sdCard.classList.add('sd-cards');
+    sdSyncCompactToggle();
     /* 移动端把弹窗做成底部抽屉（样式仅在 ≤768px 生效；桌面观感不变） */
     scoreDetailModal.classList.add('sd-sheet');
     bindScoreDetailSheetDrag(scoreDetailModal);

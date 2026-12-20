@@ -173,19 +173,25 @@
             <button class="modal-close" id="scoreDetailClose">&times;</button>
             <h3 id="scoreDetailTitle" data-i18n="score_detail_title">积分明细</h3>
             <div class="sd-mob-summary" id="scoreDetailSummary" hidden></div>
+            <div class="sd-mob-toolbar">
+                <label class="sd-compact-toggle" for="scoreDetailCompactToggle">
+                    <input type="checkbox" class="sd-compact-check" id="scoreDetailCompactToggle">
+                    <span class="sd-compact-label" data-i18n="sd_mob_compact">紧密排列</span>
+                </label>
+            </div>
             <div class="sd-mobile-list" id="scoreDetailMobile" role="list"></div>
             <div class="score-detail-table-wrapper">
                 <table class="score-detail-table">
                     <thead>
                         <tr>
-                            <th data-i18n="score_col_date">日期</th>
-                            <th data-i18n="score_col_type">类型</th>
-                            <th data-i18n="score_col_opponent">对手</th>
-                            <th data-i18n="score_col_result">结果</th>
-                            <th data-i18n="score_col_score" id="scoreDetailScoreHead" style="display:none;">比分</th>
-                            <th data-i18n="score_col_score_before">赛前积分</th>
-                            <th data-i18n="score_col_change">积分变动</th>
-                            <th data-i18n="score_col_score_after">赛后积分</th>
+                            <th class="sd-col-date" data-i18n="score_col_date">日期</th>
+                            <th class="sd-col-type" data-i18n="score_col_type">类型</th>
+                            <th class="sd-col-opponent" data-i18n="score_col_opponent">对手</th>
+                            <th class="sd-col-result" data-i18n="score_col_result">结果</th>
+                            <th class="sd-col-score" data-i18n="score_col_score" id="scoreDetailScoreHead" style="display:none;">比分</th>
+                            <th class="sd-col-before" data-i18n="score_col_score_before">赛前积分</th>
+                            <th class="sd-col-change" data-i18n="score_col_change">积分变动</th>
+                            <th class="sd-col-after" data-i18n="score_col_score_after">赛后积分</th>
                         </tr>
                     </thead>
                     <tbody id="scoreDetailBody">

@@ -2767,7 +2767,7 @@ body.dark .player-search-item.selected { background: rgba(77, 163, 255, 0.15); }
 }
 
 /* 移动端积分明细：底部抽屉 + 账单卡片（仅社团排名弹窗；桌面与 WTT 明细保持原表格） */
-.sd-mob-summary, .sd-mobile-list { display: none; }
+.sd-mob-summary, .sd-mobile-list, .sd-mob-toolbar { display: none; }
 
 @media (max-width: 768px) {
     /* ---- 底部抽屉 ---- */
@@ -2824,7 +2824,7 @@ body.dark .player-search-item.selected { background: rgba(77, 163, 255, 0.15); }
 
     /* 标题：姓名一行、节点信息一行 */
     .modal-overlay.sd-sheet .modal-content.score-detail-modal h3 {
-        padding: 4px 58px 14px 20px;
+        padding: 4px 154px 14px 20px;
         font-size: 1.06rem;
         line-height: 1.3;
         letter-spacing: 0;
@@ -2898,6 +2898,251 @@ body.dark .player-search-item.selected { background: rgba(77, 163, 255, 0.15); }
     .sd-cards .sd-sum-item b.is-neg { color: #cf1322; }
     .dark-mode .sd-cards .sd-sum-item b.is-pos { color: #73d13d; }
     .dark-mode .sd-cards .sd-sum-item b.is-neg { color: #ff7875; }
+
+    /* ---- 紧密排列开关（记忆偏好；见 ranking.js SD_COMPACT_KEY） ---- */
+    .sd-cards .sd-mob-toolbar {
+        position: absolute;
+        top: 10px;
+        right: 52px;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        min-width: 0;
+        max-width: calc(100% - 72px);
+        margin: 0;
+    }
+    .sd-cards .sd-mob-summary[hidden] + .sd-mob-toolbar { display: none; }
+    .sd-cards .sd-compact-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 32px;
+        padding: 4px 12px 4px 9px;
+        border: 1px solid var(--border-color);
+        border-radius: 999px;
+        background: var(--bg-white);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        color: var(--text-secondary);
+        font-family: var(--font-cn);
+        font-size: 0.74rem;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+    .sd-cards .sd-compact-toggle:active { background: var(--bg-lighter); }
+    .sd-cards .sd-compact-toggle:has(.sd-compact-check:checked) {
+        border-color: var(--primary-light);
+        background: var(--primary-pale);
+        color: var(--primary-dark);
+    }
+    .dark-mode .sd-cards .sd-compact-toggle:has(.sd-compact-check:checked) { color: var(--primary-light); }
+    .sd-cards .sd-compact-check {
+        appearance: none;
+        -webkit-appearance: none;
+        position: relative;
+        flex: 0 0 auto;
+        width: 17px;
+        height: 17px;
+        margin: 0;
+        border: 1.5px solid #9fb1c4;
+        border-radius: 5px;
+        background: var(--bg-white);
+        cursor: pointer;
+        transition: background var(--transition-fast), border-color var(--transition-fast);
+    }
+    .dark-mode .sd-cards .sd-compact-check { border-color: #62718a; }
+    .sd-cards .sd-compact-check:checked {
+        background: var(--primary-blue);
+        border-color: var(--primary-blue);
+    }
+    .sd-cards .sd-compact-check:checked::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 47%;
+        width: 8px;
+        height: 4.5px;
+        border-left: 2px solid #fff;
+        border-bottom: 2px solid #fff;
+        transform: translate(-50%, -50%) rotate(-45deg);
+    }
+    .sd-cards .sd-compact-check:focus-visible {
+        outline: 2px solid var(--primary-light);
+        outline-offset: 2px;
+    }
+
+    /* ---- 紧密排列：复用桌面积分明细表，收成紧凑行 ---- */
+    .sd-cards.sd-dense .sd-mobile-list { display: none; }
+    .sd-cards.sd-dense .score-detail-table-wrapper {
+        display: block;
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0 12px calc(14px + env(safe-area-inset-bottom));
+        padding: 0;
+        background: var(--bg-white);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        overflow: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .sd-cards.sd-dense .score-detail-table-wrapper::-webkit-scrollbar { display: none; }
+    /* 字号随视口轻微缩放：360px 宽也放得下完整一行；更窄时表格横向滚动兜底 */
+    .sd-cards.sd-dense .score-detail-table {
+        width: 100%;
+        min-width: 290px;
+        table-layout: fixed;
+        font-size: clamp(0.58rem, calc(2.13vw + 2.88px), 0.72rem);
+    }
+    .sd-cards.sd-dense .score-detail-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 9px 2px;
+        background-color: var(--bg-lighter);
+        border-right: none;
+        border-bottom: 1px solid rgba(77, 163, 255, 0.24);
+        box-shadow: none;
+        font-family: var(--font-cn);
+        font-size: 0.88em;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0;
+        text-transform: none;
+        white-space: normal;
+        text-wrap: balance;
+        color: var(--primary-blue);
+    }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-date { width: 20.5%; }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-type { width: 10.2%; }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-opponent { width: 13.7%; }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-result { width: 8.2%; }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-score { width: 8.2%; }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-before { width: 13%; }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-change { width: 13.2%; }
+    .sd-cards.sd-dense .score-detail-table thead th.sd-col-after { width: 13%; }
+    .sd-cards.sd-dense .score-detail-table tbody td {
+        padding: 7px 3px;
+        font-family: var(--font-cn);
+        font-size: 1em;
+        line-height: 1.2;
+        vertical-align: middle;
+    }
+    .sd-cards.sd-dense .score-detail-table tbody tr:last-child td { border-bottom: none; }
+    .sd-cards.sd-dense .score-detail-table td.sd-date {
+        font-family: var(--font-en);
+        font-size: 0.94em;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: var(--text-primary);
+        font-variant-numeric: tabular-nums;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-date a {
+        border-bottom: none;
+        color: inherit;
+        font-weight: 700;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-date a:active { color: var(--primary-blue); }
+    .sd-cards.sd-dense .score-detail-table td.sd-type {
+        color: var(--text-muted);
+        font-size: 0.82em;
+        line-height: 1.15;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-opp {
+        color: var(--text-primary);
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-opp .pair-name-sep { margin: 0; }
+    .sd-cards.sd-dense .score-detail-table td.sd-opp .player-name-link {
+        border-bottom: none;
+        color: inherit;
+        font-weight: 600;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-opp .player-name-link:active { color: var(--primary-blue); }
+    .sd-cards.sd-dense .score-detail-table td.sd-res { font-size: 0.96em; font-weight: 700; }
+    .sd-cards.sd-dense .score-detail-table td.sd-score {
+        font-family: var(--font-en);
+        font-size: 0.94em;
+        font-weight: 600;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-before,
+    .sd-cards.sd-dense .score-detail-table td.sd-after {
+        font-family: var(--font-en);
+        font-size: 0.95em;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-change::before { display: none; }
+    .sd-cards.sd-dense .score-detail-table td.sd-change .sd-desk { display: none; }
+    .sd-cards.sd-dense .score-detail-table td.sd-change .sd-mob {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        line-height: 1.05;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-change .sd-chg {
+        font-family: var(--font-en);
+        font-size: 1.05em;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .sd-cards.sd-dense .score-detail-table td.sd-change .sd-raw {
+        font-family: var(--font-cn);
+        font-size: 0.78em;
+        font-weight: 500;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+    /* 英文文案更长：收紧字号并重排列宽，避免 Normal/Result 被逐字折行 */
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th {
+        font-size: 0.78em;
+        letter-spacing: -0.01em;
+    }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-date { width: 18.5%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-type { width: 12.2%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-opponent { width: 16%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-result { width: 9.9%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-score { width: 9.1%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-before { width: 11.4%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-change { width: 11.8%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table thead th.sd-col-after { width: 11.1%; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-date { font-size: 0.86em; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-type { font-size: 0.78em; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-opp { font-size: 0.8em; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-res { font-size: 0.86em; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-before,
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-after { font-size: 0.84em; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-change .sd-chg { font-size: 0.92em; }
+    html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-change .sd-raw { font-size: 0.72em; }
+    html[lang="en"] .modal-overlay.sd-sheet .modal-content.score-detail-modal h3 { padding-right: 186px; }
+    @media (max-width: 340px) {
+        html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-date { font-size: 0.84em; }
+        html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-type { font-size: 0.72em; }
+        html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-opp { font-size: 0.76em; }
+        html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-res { font-size: 0.82em; }
+        html[lang="en"] .sd-cards.sd-dense .score-detail-table td.sd-change .sd-raw { font-size: 0.66em; }
+    }
+    .sd-cards.sd-dense .score-detail-table .sd-empty td { padding: 30px 12px; text-align: center; white-space: normal; }
+    .sd-cards.sd-dense.is-compact .score-detail-table-wrapper { flex: 0 0 auto; }
 
     /* ---- 账单列表 ---- */
     .sd-cards .sd-mobile-list {
