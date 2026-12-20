@@ -4784,7 +4784,11 @@ a.hero-ball::before {
     .mrank-deck { display: flex !important; flex-direction: column; gap: 12px; margin-bottom: 12px; }
     .mrank-list-head { display: flex !important; }
     .mrank-board { display: flex !important; flex-direction: column; gap: 9px; }
-    .ranking-sidebar, .ranking-full-table-wrapper, .mobile-sort-bar, .ranking-controls { display: none !important; }
+    /* Scoped to ranking.html (body.has-mrank): other pages reusing ranking-* layout (wtt_ranking.html) have no mrank-* mobile view */
+    body.has-mrank .ranking-sidebar,
+    body.has-mrank .ranking-full-table-wrapper,
+    body.has-mrank .mobile-sort-bar,
+    body.has-mrank .ranking-controls { display: none !important; }
     .ranking-page-hero { display: none; }
 
     /* ---- 深色圆角头卡（亚运奖牌榜同款内嵌卡，站蓝深蓝底） ---- */
@@ -4823,8 +4827,8 @@ a.hero-ball::before {
     .mrank-hero-actions > .export-split:last-child .export-menu { right: 0; left: auto; }
 
     /* ---- 页面骨架收紧（page-hero 隐藏后须自行让出 fixed 导航的高度；section-header 由 hero 承担） ---- */
-    .ranking-main-section { padding-top: calc(var(--nav-height) + 12px); padding-bottom: 48px; }
-    .ranking-section-head { display: none !important; }
+    body.has-mrank .ranking-main-section { padding-top: calc(var(--nav-height) + 12px); padding-bottom: 48px; }
+    body.has-mrank .ranking-section-head { display: none !important; }
 
     /* ---- 单打/双打分段控件：紧凑居中（亚运药丸页签，白底蓝边/激活实蓝） ---- */
     .ranking-mode-toggle { display: flex; justify-content: center; gap: 10px; padding: 0; margin: 0 auto 12px; background: transparent; border: none; backdrop-filter: none; -webkit-backdrop-filter: none; width: fit-content; }
