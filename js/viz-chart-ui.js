@@ -372,7 +372,12 @@ const vizFocusPlugin = {
     }
 };
 
-/* 河流图右端球员名（带碰撞避让） */
+/* 河流图右端球员名（带碰撞避让）
+   设计要点：
+   - 只给最后一个节点仍在榜的曲线贴名牌，已跌出的曲线让图例/悬停说明，避免右侧堆一排“过期”名字
+   - 名牌槽宽由渲染方按最长名字动态预留，这里按可用宽度做像素级截断，不再按固定字数硬切
+   - 上下双向避让，保证任意数量名牌都不重叠、不越出绘图区
+   - 名牌统一右对齐：色点标身份、正文用主题文字色，浅色曲线也能看清 */
 const vizRankLabelsPlugin = {
     id: 'vizRankLabels',
     afterDatasetsDraw(chart) {
@@ -383,65 +388,118 @@ const vizRankLabelsPlugin = {
         if (!area) return;
         const t = vizTheme();
         const ctx = chart.ctx;
+        const lastIndex = chart.data.labels ? chart.data.labels.length - 1 : -1;
         const items = [];
         chart.data.datasets.forEach((ds, i) => {
             if (!chart.isDatasetVisible(i)) return;
-            for (let j = ds.data.length - 1; j >= 0; j--) {
-                const v = ds.data[j];
-                if (v == null || !isFinite(v)) continue;
-                const meta = chart.getDatasetMeta(i);
-                const pt = meta.data[j];
-                if (!pt) continue;
-                items.push({ name: ds.label, color: ds.borderColor || VIZ_PALETTE[i % VIZ_PALETTE.length], x: pt.x, y: pt.y, value: v });
-                break;
+            let j = -1;
+            for (let k = ds.data.length - 1; k >= 0; k--) {
+                const v = ds.data[k];
+                if (v != null && isFinite(v)) { j = k; break; }
             }
+            if (j < 0) return;
+            // 只在最后一个节点仍有名次的曲线上贴名牌
+            if (cfg.onlyLast !== false && j !== lastIndex) return;
+            const meta = chart.getDatasetMeta(i);
+            const pt = meta.data[j];
+            if (!pt) return;
+            items.push({
+                dsIndex: i,
+                name: String(ds.label),
+                color: ds.borderColor || VIZ_PALETTE[i % VIZ_PALETTE.length],
+                x: pt.x, y: pt.y, value: ds.data[j]
+            });
         });
         if (!items.length) return;
-        items.sort((a, b) => a.y - b.y);
-        const minGap = 18;
-        const topLimit = area.top + 9;
-        const bottomLimit = area.bottom - 9;
-        // 画布放不下就只保留名次靠前的名牌，避免最后几块挤在同一行
+        // 名次越高越靠上；并列名次按数据集顺序稳定排列
+        items.sort((a, b) => a.y - b.y || a.dsIndex - b.dsIndex);
+
+        const labelH = 18;
+        const minGap = labelH + 4;
+        const topLimit = area.top + labelH / 2;
+        const bottomLimit = area.bottom - labelH / 2;
         const slots = Math.max(1, Math.floor((bottomLimit - topLimit) / minGap) + 1);
+        // 空间不够时保留名次更靠前的名牌
         const shown = items.length > slots ? items.slice(0, slots) : items;
-        // 先向下推开，再整体上移，保证末端标签既不相撞也不越出绘图区
+
+        // 先向下推开，再从底部回推；两次都守住上下边界，任意数量都不会叠在一起
+        shown.forEach(it => { it.ty = it.y; });
         let prev = -Infinity;
         shown.forEach(it => {
-            if (it.y - prev < minGap) it.y = prev + minGap;
-            prev = it.y;
+            it.ty = Math.max(it.ty, prev + minGap);
+            prev = it.ty;
         });
-        const overflow = shown.length ? shown[shown.length - 1].y - bottomLimit : 0;
-        if (overflow > 0) shown.forEach(it => { it.y -= overflow; });
-        shown.forEach(it => { it.y = Math.min(bottomLimit, Math.max(topLimit, it.y)); });
+        const overflow = shown[shown.length - 1].ty - bottomLimit;
+        if (overflow > 0) {
+            shown.forEach(it => { it.ty -= overflow; });
+            for (let k = shown.length - 2; k >= 0; k--) {
+                shown[k].ty = Math.min(shown[k].ty, shown[k + 1].ty - minGap);
+            }
+            const topOver = topLimit - shown[0].ty;
+            if (topOver > 0) shown.forEach(it => { it.ty += topOver; });
+        }
+
         ctx.save();
-        ctx.font = '600 11px Poppins, "Noto Sans SC", sans-serif';
+        ctx.font = `600 11px ${vizChartFontFamily()}`;
         ctx.textBaseline = 'middle';
+        const rightEdge = chart.width - 8;
+        const gutter = Math.max(56, rightEdge - area.right);
+        const maxTextW = Math.max(42, gutter - 26);
+        const fitText = text => {
+            if (ctx.measureText(text).width <= maxTextW) return text;
+            let lo = 0, hi = text.length;
+            while (lo < hi) {
+                const mid = Math.ceil((lo + hi) / 2);
+                if (ctx.measureText(text.slice(0, mid) + '…').width <= maxTextW) lo = mid;
+                else hi = mid - 1;
+            }
+            return lo > 0 ? text.slice(0, lo) + '…' : '…';
+        };
+
+        const focus = chart.$vizFocusIndex;
         shown.forEach(it => {
-            const label = String(it.name);
-            const w = ctx.measureText(label).width;
-            const pillW = Math.min(w + 14, 96);
-            // 贴着画布右缘右对齐，太长的名字不会画到画布外面
-            const bx = Math.min(area.right + 6, chart.width - 6 - pillW);
-            const by = it.y;
-            // 从曲线末端引一条细虚线到右侧名牌，视觉上仍能对应
-            if (it.x > area.right - 10) {
-                ctx.strokeStyle = vizAlpha(it.color, 0.5);
+            const dimmed = focus != null && focus !== it.dsIndex;
+            const label = fitText(it.name);
+            const pillW = Math.ceil(ctx.measureText(label).width) + 26;
+            const bx = rightEdge - pillW;
+            const by = it.ty;
+            ctx.globalAlpha = dimmed ? 0.22 : 1;
+
+            // 曲线末端 → 名牌的引线，用短贝塞尔弯头，避免直线穿过别的曲线
+            if (it.x < bx - 2) {
+                const fromX = Math.min(it.x, area.right - 2);
+                const elbowX = Math.max(fromX + 8, Math.min(bx - 8, area.right + 12));
+                ctx.strokeStyle = vizAlpha(it.color, 0.42);
                 ctx.lineWidth = 1;
-                ctx.setLineDash([3, 3]);
+                ctx.setLineDash([2, 3]);
                 ctx.beginPath();
-                ctx.moveTo(Math.min(it.x, area.right - 2), it.y);
-                ctx.lineTo(bx, by);
+                ctx.moveTo(fromX, it.y);
+                ctx.bezierCurveTo(elbowX, it.y, elbowX, by, bx - 2, by);
                 ctx.stroke();
                 ctx.setLineDash([]);
             }
-            ctx.fillStyle = vizAlpha(it.color, t.dark ? 0.22 : 0.16);
+
+            // 名牌底：主题表面色 + 曲线色描边，保证浅色曲线也清晰
+            ctx.fillStyle = t.dark ? vizAlpha('#20242f', 0.94) : 'rgba(255,255,255,0.94)';
             if (typeof ctx.roundRect === 'function') {
-                ctx.beginPath(); ctx.roundRect(bx, by - 8, pillW, 16, 8); ctx.fill();
+                ctx.beginPath(); ctx.roundRect(bx, by - labelH / 2, pillW, labelH, 9); ctx.fill();
             } else {
-                ctx.fillRect(bx, by - 8, pillW, 16);
+                ctx.fillRect(bx, by - labelH / 2, pillW, labelH);
             }
+            ctx.strokeStyle = vizAlpha(it.color, dimmed ? 0.28 : 0.55);
+            ctx.lineWidth = 1;
+            if (typeof ctx.roundRect === 'function') {
+                ctx.beginPath(); ctx.roundRect(bx + 0.5, by - labelH / 2 + 0.5, pillW - 1, labelH - 1, 9); ctx.stroke();
+            } else {
+                ctx.strokeRect(bx + 0.5, by - labelH / 2 + 0.5, pillW - 1, labelH - 1);
+            }
+
+            // 色点 + 正文
             ctx.fillStyle = it.color;
-            ctx.fillText(label.length > 8 ? label.slice(0, 7) + '…' : label, bx + 7, by + 0.5);
+            ctx.beginPath(); ctx.arc(bx + 9, by, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = t.text;
+            ctx.textAlign = 'left';
+            ctx.fillText(label, bx + 16, by + 0.5);
         });
         ctx.restore();
     }

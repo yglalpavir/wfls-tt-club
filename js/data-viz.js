@@ -594,6 +594,10 @@ function renderRankStream(topN, dataCount) {
         console.error('[DataViz] renderRankStream: 没有找到非空快照');
         return;
     }
+    // 按最长球员名动态预留右缘名牌槽，长名字不再硬挤进固定 88px
+    const rankLabelFont = `600 11px ${vizChartFontFamily()}`;
+    const maxRankLabelW = streamPlayers.reduce((m, n) => Math.max(m, vizTextWidth(playerDisplayName(n), rankLabelFont)), 0);
+    const rankGutter = isMobile ? 2 : Math.max(88, Math.min(200, Math.ceil(maxRankLabelW) + 46));
 
     const datasets = streamPlayers.map((name, idx) => {
         const color = vizPlayerColor(name);
@@ -628,7 +632,7 @@ function renderRankStream(topN, dataCount) {
             data: { labels, datasets },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                layout: { padding: { top: 8, right: (isMobile ? 2 : 88), bottom: 2 } },
+                layout: { padding: { top: 8, right: rankGutter, bottom: 2 } },
                 animation: { duration: 640, easing: 'easeOutQuart' },
                 interaction: { intersect: false, mode: 'index' },
                 onHover: (event, elements, chart) => vizHoverFocus(event, elements, chart),

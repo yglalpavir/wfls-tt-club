@@ -737,6 +737,10 @@ function wttRenderRankStream(topN, dataCount) {
     // 「仅当前活跃」开关：只画本赛季打过球的球员
     const streamPlayers2 = wttApplyActiveFilter(streamPlayers);
     if (!streamPlayers2.length) return;
+    // 按最长球员名动态预留右缘名牌槽，WTT 英文长名不再硬挤进固定 88px
+    const rankLabelFont = `600 11px ${vizChartFontFamily()}`;
+    const maxRankLabelW = streamPlayers2.reduce((m, n) => Math.max(m, vizTextWidth(String(n), rankLabelFont)), 0);
+    const rankGutter = isMobile ? 2 : Math.max(88, Math.min(200, Math.ceil(maxRankLabelW) + 46));
 
     const datasets = streamPlayers2.map((name, idx) => {
         const data = slicedTimeline.map((t, i) => {
@@ -770,7 +774,7 @@ function wttRenderRankStream(topN, dataCount) {
             type: 'line', data: { labels, datasets },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                layout: { padding: { top: 8, right: (isMobile ? 2 : 88), bottom: 2 } },
+                layout: { padding: { top: 8, right: rankGutter, bottom: 2 } },
                 animation: { duration: 640, easing: 'easeOutQuart' },
                 interaction: { intersect: false, mode: 'index' },
                 onHover: (event, elements, chart) => vizHoverFocus(event, elements, chart),
