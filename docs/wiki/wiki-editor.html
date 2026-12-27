@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Wiki 可视化编辑器 · 武汉外国语学校乒乓球社</title>
+  <link rel="stylesheet" href="wiki-editor.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <div>
+        <strong>Wiki 可视化编辑器</strong>
+        <small>武汉外国语学校乒乓球社词条 · 本地离线可用</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btnOpen" class="tb-btn" title="打开一个 .wiki 文件">打开 .wiki</button>
+      <input type="file" id="fileInput" accept=".wiki,.txt,.mediawiki,text/plain" hidden>
+      <button type="button" id="btnImport" class="tb-btn" title="粘贴一段 wikitext 替换当前内容">粘贴导入</button>
+      <button type="button" id="btnUndo" class="tb-btn" title="撤销上一次结构性操作">撤销</button>
+      <button type="button" id="btnSource" class="tb-btn toggle" title="显示或隐藏实时生成的 wikitext">源码面板</button>
+      <button type="button" id="btnPreview" class="tb-btn toggle" title="以读者视角预览词条">预览模式</button>
+      <button type="button" id="btnCopy" class="tb-btn primary" title="复制完整的 wikitext 到剪贴板">复制 Wikitext</button>
+      <button type="button" id="btnDownload" class="tb-btn" title="下载为 .wiki 文件">下载 .wiki</button>
+    </div>
+  </header>
+
+  <div class="subbar" id="subbar">
+    <select id="blockType" title="转换当前段落/标题的级别">
+      <option value="p">正文</option>
+      <option value="h2">二级标题</option>
+      <option value="h3">三级标题</option>
+      <option value="h4">四级标题</option>
+      <option value="h5">五级标题</option>
+    </select>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="tool-btn" id="btnBold" title="加粗选中的文字"><b>B</b></button>
+    <button type="button" class="tool-btn" id="btnWikilink" title="插入内部链接 [[页面]]">维基链接</button>
+    <button type="button" class="tool-btn" id="btnExtlink" title="插入外部链接 [url 文字]">外部链接</button>
+    <button type="button" class="tool-btn" id="btnCite" title="插入引用 {{Cite|条目|小节}}">引用 Cite</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="tool-btn" id="btnAddP" title="在当前块下方插入段落">＋段落</button>
+    <button type="button" class="tool-btn" id="btnAddImage" title="插入图片块">＋图片</button>
+    <button type="button" class="tool-btn" id="btnAddTable" title="插入表格块">＋表格</button>
+    <button type="button" class="tool-btn" id="btnAddList" title="插入列表块">＋列表</button>
+    <span class="hint">直接点击正文、表格或图片字段即可修改；点击蓝色链接标签或橙色 Cite 标签可重新编辑；Enter 在正文中新建段落</span>
+  </div>
+
+  <div id="draftBanner" class="banner hidden"></div>
+
+  <main class="workspace">
+    <section class="paper-scroll" id="paperScroll">
+      <div class="paper">
+        <article id="editor" class="wiki-article" aria-label="词条可视化编辑区"></article>
+      </div>
+    </section>
+
+    <aside id="sourcePanel" class="source-panel hidden" aria-label="Wikitext 源码面板">
+      <div class="source-head">
+        <div>
+          <strong>Wikitext 源码</strong>
+          <small>实时生成，可按 Ctrl+S 下载 .wiki</small>
+        </div>
+        <button type="button" id="btnCopySource" class="tb-btn small">复制</button>
+      </div>
+      <textarea id="sourceText" spellcheck="false" autocomplete="off" aria-label="Wikitext 源码"></textarea>
+      <div class="source-foot">
+        <button type="button" id="btnApplySource" class="tb-btn primary">将源码应用到可视化编辑器</button>
+        <span id="sourceWarn" class="warn-text">实时生成</span>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusInfo">就绪</span>
+    <span id="saveInfo"></span>
+  </footer>
+</div>
+
+<div id="modalRoot" class="modal-root hidden" aria-hidden="true">
+  <div class="modal-backdrop" data-modal-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button type="button" class="modal-x" data-modal-close aria-label="关闭">×</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalFoot" class="modal-foot"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script src="wiki-editor-default.js"></script>
+<script src="wiki-editor-core.js"></script>
+</body>
+</html>

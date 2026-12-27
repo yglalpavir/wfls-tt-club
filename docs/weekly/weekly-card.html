@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<title>武外乒坛周榜 · 卡片模板</title>
+<!--
+  docs/weekly/weekly-card.html — 每周日积分周榜图片模板（1080×1440 竖版）
+
+  由 tools/weekly_card.js 传入 ?view=rank|viz&data=<model.json> 后渲染：
+    view=rank  图 1：前 15 名设计榜
+    view=viz   图 2：本赛季排名走势（bump chart）+ 本周数据看点
+  配色沿用 docs/posters 的「大字版」房规：黑白 + 冷灰蓝细线（--line #d8e2ee）+
+  品牌蓝点缀；中文标题 Noto Serif SC，数字/英文 Poppins，正文 Noto Sans SC。
+  字体与素材经 HTTP 从仓库根提供，不能用 file:// 直接打开（Google Fonts 需联网）。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #101018; --ink2: #3a4250; --muted: #6b7c93; --dim: #9fb2c6;
+    --line: #d8e2ee; --soft: #eef3f9; --blue: #2f7fe6; --blue-pale: #f2f7fd;
+    --en: 'Poppins', sans-serif; --cn: 'Noto Sans SC', sans-serif;
+    --serif: 'Noto Serif SC', serif; --mono: 'IBM Plex Mono', monospace;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #e3e9f1; }
+  body { font-family: var(--cn); color: var(--ink); }
+  .sheet {
+    position: relative; width: 1080px; height: 1440px; overflow: hidden;
+    background: #fff; padding: 44px 64px 34px; display: flex; flex-direction: column;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .topline {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: var(--mono); font-size: 13px; letter-spacing: 2.4px; color: var(--muted);
+  }
+  .topline b { color: var(--ink); font-weight: 500; }
+
+  /* ---------- 图 1：Top 15 ---------- */
+  .rank-head { margin-top: 10px; }
+  .series { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 900; letter-spacing: 7px; color: var(--blue); }
+  .series .rule { flex: 0 0 52px; height: 3px; background: var(--blue); }
+  .title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: 2px; }
+  .bigtitle {
+    font-family: var(--serif); font-size: 116px; font-weight: 900; line-height: 1.06;
+    letter-spacing: 2px; color: var(--ink); white-space: nowrap;
+  }
+  .head-logo { height: 122px; width: auto; display: block; margin-bottom: 12px; }
+  .dateline { margin-top: 6px; display: flex; align-items: baseline; gap: 16px; }
+  .dateline .date { font-family: var(--en); font-size: 42px; font-weight: 800; letter-spacing: 1px; color: var(--ink); line-height: 1; }
+  .dateline .year { font-family: var(--mono); font-size: 17px; letter-spacing: 2px; color: var(--muted); }
+  .dateline .season { font-size: 21px; font-weight: 700; letter-spacing: 2px; color: var(--ink2); }
+  .dateline .dot { color: var(--dim); }
+
+  .blackbar {
+    margin-top: 16px; background: var(--ink); color: #fff; border-radius: 16px;
+    padding: 14px 26px; display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; font-family: var(--en); font-size: 17px; letter-spacing: 1px;
+  }
+  .blackbar .mid { font-family: var(--serif); font-size: 25px; font-weight: 900; letter-spacing: 6px; color: #fff; }
+  .blackbar .r { color: #c7d4e4; }
+
+  .rank-table { margin-top: 16px; }
+  .thead, .rrow {
+    display: grid; grid-template-columns: 78px 1fr 172px 180px 116px; align-items: center;
+  }
+  .thead {
+    height: 34px; font-size: 14px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted);
+    border-bottom: 2px solid var(--ink);
+  }
+  .thead .c-rank { text-align: center; }
+  .thead .c-points, .thead .c-dpts { text-align: right; }
+  .thead .c-dr { text-align: right; }
+  .rrow { height: 54px; border-bottom: 1px solid var(--line); position: relative; }
+  .rrow.r1, .rrow.r2, .rrow.r3 { background: var(--blue-pale); }
+  .rrow.r1 { border-top: 2px solid var(--blue); margin-top: -1px; }
+  .rrow .c-rank { text-align: center; font-family: var(--en); font-size: 21px; font-weight: 700; color: var(--muted); }
+  .rrow.r1 .c-rank, .rrow.r2 .c-rank, .rrow.r3 .c-rank { font-size: 27px; font-weight: 800; color: var(--ink); }
+  .rrow.r1 .c-rank { color: var(--blue); }
+  .rrow .c-name { font-size: 26px; font-weight: 700; letter-spacing: 1px; color: var(--ink); padding-left: 8px; white-space: nowrap; }
+  .rrow.r1 .c-name, .rrow.r2 .c-name, .rrow.r3 .c-name { font-size: 28px; font-weight: 900; }
+  .rrow .c-points { text-align: right; font-family: var(--en); font-size: 25px; font-weight: 700; color: var(--ink); letter-spacing: 0.3px; }
+  .rrow .c-dpts, .rrow .c-dr { text-align: right; font-family: var(--en); font-size: 19px; font-weight: 600; }
+  .chg { display: inline-flex; align-items: center; gap: 5px; }
+  .chg i { font-style: normal; font-size: 12px; line-height: 1; }
+  .chg.up { color: var(--blue); }
+  .chg.down { color: var(--muted); }
+  .chg.same { color: var(--dim); font-weight: 400; }
+  .chg.new { color: var(--ink); font-weight: 800; font-size: 14px; letter-spacing: 1px; }
+
+  .rank-footer {
+    margin-top: auto; padding-top: 16px; border-top: 2px solid var(--line);
+    display: flex; align-items: center; gap: 24px;
+  }
+  .qr-box {
+    flex: 0 0 122px; height: 122px; background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; padding: 8px; display: flex; align-items: center; justify-content: center;
+  }
+  .qr-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .foot-info { flex: 1; min-width: 0; }
+  .foot-info .f1 { font-size: 23px; font-weight: 900; letter-spacing: 1.5px; color: var(--ink); }
+  .foot-info .f2 { margin-top: 5px; font-size: 16px; color: var(--ink2); letter-spacing: 1.5px; }
+  .foot-info .f3 { margin-top: 5px; font-family: var(--en); font-size: 17px; font-weight: 600; letter-spacing: 0.2px; color: var(--blue); }
+  .foot-right { text-align: right; font-family: var(--serif); font-size: 25px; font-weight: 900; letter-spacing: 2px; color: var(--ink); line-height: 1.3; }
+  .foot-right span { display: block; margin-top: 4px; font-family: var(--en); font-size: 13px; font-weight: 700; letter-spacing: 2.4px; color: var(--muted); }
+
+  /* ---------- 图 2：赛季排名走势 ---------- */
+  .viz-head { margin-top: 8px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  .viz-title {
+    font-family: var(--serif); font-size: 96px; font-weight: 900; line-height: 1.06;
+    letter-spacing: 3px; color: var(--ink); white-space: nowrap;
+  }
+  .viz-sub { margin-top: 6px; display: flex; align-items: baseline; gap: 14px; font-size: 21px; font-weight: 700; letter-spacing: 2px; color: var(--ink2); }
+  .viz-sub .dot { color: var(--dim); }
+  .viz-sub .muted { font-weight: 400; color: var(--muted); font-size: 17px; letter-spacing: 1px; }
+  .viz-head-logo { height: 94px; width: auto; display: block; margin-bottom: 8px; }
+
+  .chart-wrap { margin-top: 10px; flex: 1 1 auto; min-height: 0; display: flex; }
+  .chart-wrap svg { width: 100%; height: 100%; display: block; }
+
+  .stat-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat {
+    border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px 12px; min-height: 142px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .stat.accent { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .stat .lab { font-family: var(--mono); font-size: 12px; letter-spacing: 1.6px; color: var(--muted); }
+  .stat.accent .lab { color: #aebdce; }
+  .stat .val { display: flex; align-items: baseline; gap: 6px; font-family: var(--en); font-size: 35px; font-weight: 800; letter-spacing: 0.5px; color: var(--ink); line-height: 1.1; white-space: nowrap; }
+  .stat .val.name { font-family: var(--serif); font-size: 33px; font-weight: 900; letter-spacing: 2px; }
+  .stat.accent .val { color: #fff; }
+  .stat .val .unit { font-family: var(--cn); font-size: 16px; font-weight: 500; color: var(--muted); letter-spacing: 1px; }
+  .stat.accent .val .unit { color: #b9c7d8; }
+  .stat .sub { font-size: 14px; color: var(--ink2); letter-spacing: 0.5px; line-height: 1.4; }
+  .stat.accent .sub { color: #c7d4e4; }
+
+  .viz-footer { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .viz-footer .l { font-family: var(--en); font-size: 16px; font-weight: 600; color: var(--blue); letter-spacing: 0.2px; }
+  .viz-footer .r { font-family: var(--serif); font-size: 20px; font-weight: 900; letter-spacing: 2px; color: var(--ink); }
+  .viz-footer .r span { font-family: var(--en); font-size: 12px; font-weight: 700; letter-spacing: 2.2px; color: var(--muted); margin-left: 10px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const view = params.get('view') || 'rank';
+  const dataPath = params.get('data');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function fmtPointsChange(type, val) {
+    if (type === 'new') return '<span class="chg new">NEW</span>';
+    if (type === 'up') return '<span class="chg up"><i>▲</i>' + Math.abs(val).toFixed(1) + '</span>';
+    if (type === 'down') return '<span class="chg down"><i>▼</i>' + Math.abs(val).toFixed(1) + '</span>';
+    return '<span class="chg same">—</span>';
+  }
+  function fmtRankChange(type, val) {
+    if (type === 'new') return '<span class="chg new">NEW</span>';
+    if (type === 'up') return '<span class="chg up"><i>▲</i>' + Math.abs(val) + '</span>';
+    if (type === 'down') return '<span class="chg down"><i>▼</i>' + Math.abs(val) + '</span>';
+    return '<span class="chg same">—</span>';
+  }
+
+  function topline() {
+    return '<div class="topline"><span><b>WFLS</b> TABLE TENNIS CLUB</span><span>WUHAN FOREIGN LANGUAGES SCHOOL</span></div>';
+  }
+
+  function renderRank(m) {
+    const rows = m.top15.map(p => {
+      const cls = p.rank <= 3 ? ' r' + p.rank : '';
+      return '<div class="rrow' + cls + '">' +
+        '<div class="c-rank">' + String(p.rank).padStart(2, '0') + '</div>' +
+        '<div class="c-name">' + esc(p.name) + '</div>' +
+        '<div class="c-points">' + Number(p.points).toFixed(1) + '</div>' +
+        '<div class="c-dpts">' + fmtPointsChange(p.pointsChangeType, p.pointsChange) + '</div>' +
+        '<div class="c-dr">' + fmtRankChange(p.changeType, p.change) + '</div>' +
+        '</div>';
+    }).join('');
+    document.getElementById('app').innerHTML =
+      '<div class="sheet rank-sheet">' +
+        topline() +
+        '<div class="rank-head">' +
+          '<div class="series"><span class="rule"></span><span>武外乒坛周榜</span></div>' +
+          '<div class="title-row">' +
+            '<div>' +
+              '<div class="bigtitle">本周积分榜</div>' +
+              '<div class="dateline">' +
+                '<span class="date">' + esc(m.monthDay) + '</span>' +
+                '<span class="year">' + esc(m.year) + '</span>' +
+                '<span class="dot">·</span>' +
+                '<span class="season">' + esc(m.seasonTerm || m.seasonShort) + ' · 单打</span>' +
+              '</div>' +
+            '</div>' +
+            '<img class="head-logo" src="/Assets/files/logo.svg" alt="武外乒乓球社团徽标">' +
+          '</div>' +
+        '</div>' +
+        '<div class="blackbar">' +
+          '<span>截止 ' + esc(m.dateLabel) + '</span>' +
+          '<span class="mid">TOP 15</span>' +
+          '<span class="r">对比 ' + esc(m.prevMonthDay) + ' 快照</span>' +
+        '</div>' +
+        '<div class="rank-table">' +
+          '<div class="thead">' +
+            '<div class="c-rank">名次</div><div class="c-name">姓名</div>' +
+            '<div class="c-points">当前积分</div><div class="c-dpts">本周变化</div><div class="c-dr">名次变化</div>' +
+          '</div>' + rows +
+        '</div>' +
+        '<div class="rank-footer">' +
+          '<div class="qr-box"><img src="/Assets/images/qr-code.jpg" alt="社团QQ群二维码"></div>' +
+          '<div class="foot-info">' +
+            '<div class="f1">完整榜单共 ' + m.totalPlayers + ' 人 · 单打</div>' +
+            '<div class="f2">排名 / 积分明细 / 个人主页</div>' +
+            '<div class="f3">yglalpavir.github.io/wfls-tt-club</div>' +
+          '</div>' +
+          '<div class="foot-right">武外乒乓球社团<span>WFLS TT CLUB</span></div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function renderViz(m) {
+    const weeks = m.seasonChart.weeks;
+    const players = m.seasonChart.players;
+    const W = 952, H = 790;
+    const padL = 48, padR = 162, padT = 22, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const n = weeks.length;
+    const xOf = i => padL + (n <= 1 ? 0 : (i * plotW / (n - 1)));
+    const yOf = r => padT + ((r - 1) * plotH / 14);
+
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" aria-label="本赛季前15名排名走势">';
+    svg += '<defs><clipPath id="plotClip"><rect x="' + padL + '" y="' + (padT - 4) + '" width="' + plotW + '" height="' + (plotH + 10) + '"/></clipPath></defs>';
+
+    /* 横向名次网格线 + 左侧名次刻度 */
+    for (let r = 1; r <= 15; r++) {
+      const y = yOf(r);
+      const strong = (r === 1 || r === 5 || r === 10 || r === 15);
+      svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (padL + plotW) + '" y2="' + y + '" stroke="' + (strong ? '#cdd9e7' : '#e8eef6') + '" stroke-width="' + (strong ? 1.4 : 1) + '"/>';
+      svg += '<text x="' + (padL - 12) + '" y="' + (y + 5) + '" text-anchor="end" font-family="Poppins, sans-serif" font-size="' + (strong ? 16 : 14) + '" font-weight="' + (strong ? 700 : 500) + '" fill="' + (r === 1 ? '#2f7fe6' : strong ? '#3a4250' : '#9fb2c6') + '">' + r + '</text>';
+    }
+
+    /* 纵向周刻度：默认每两周一个标签，最后一周必标 */
+    const labelIdx = [];
+    for (let i = 0; i < n; i++) {
+      if (i % 2 === 0 || i === n - 1) labelIdx.push(i);
+    }
+    labelIdx.forEach(i => {
+      const x = xOf(i);
+      svg += '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (padT + plotH) + '" stroke="#f0f5fb" stroke-width="1.2"/>';
+    });
+    labelIdx.forEach(i => {
+      const x = xOf(i);
+      const isLast = i === n - 1;
+      const anchor = i === 0 ? 'start' : (isLast ? 'end' : 'middle');
+      const dx = i === 0 ? -2 : (isLast ? 2 : 0);
+      svg += '<text x="' + (x + dx) + '" y="' + (H - 10) + '" text-anchor="' + anchor + '" font-family="IBM Plex Mono, monospace" font-size="' + (isLast ? 15 : 13) + '" font-weight="' + (isLast ? 600 : 400) + '" fill="' + (isLast ? '#2f7fe6' : '#8a99ab') + '">' + esc(weeks[i].label) + '</text>';
+    });
+
+    /* 走势线（当前前 15 名；历史排到 15 名以外时由 clip 裁掉） */
+    svg += '<g clip-path="url(#plotClip)">';
+    const ordered = players.slice().sort((a, b) => b.finalRank - a.finalRank);
+    ordered.forEach(pl => {
+      let d = '';
+      let open = false;
+      pl.ranks.forEach((rk, i) => {
+        if (rk == null || !isFinite(rk)) { open = false; return; }
+        const cmd = open ? 'L' : 'M';
+        d += cmd + xOf(i).toFixed(1) + ' ' + yOf(rk).toFixed(1) + ' ';
+        open = true;
+      });
+      if (!d) return;
+      const isTop3 = pl.finalRank <= 3;
+      const stroke = pl.finalRank === 1 ? '#2f7fe6' : pl.finalRank === 2 ? '#101018' : pl.finalRank === 3 ? '#5f7f9f' : '#bfcddd';
+      const sw = isTop3 ? 3.4 : 2.1;
+      svg += '<path d="' + d.trim() + '" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    svg += '</g>';
+
+    /* 末端圆点 + 右侧姓名标签 */
+    players.forEach(pl => {
+      const rk = pl.finalRank;
+      const y = yOf(rk);
+      const xEnd = xOf(n - 1);
+      const isTop3 = rk <= 3;
+      const stroke = rk === 1 ? '#2f7fe6' : rk === 2 ? '#101018' : rk === 3 ? '#5f7f9f' : '#9fb2c6';
+      svg += '<circle cx="' + xEnd + '" cy="' + y + '" r="' + (isTop3 ? 4.5 : 3.2) + '" fill="#fff" stroke="' + stroke + '" stroke-width="' + (isTop3 ? 2.6 : 2) + '"/>';
+      const tx = padL + plotW + 14;
+      svg += '<text x="' + tx + '" y="' + (y + 6) + '" font-family="Poppins, Noto Sans SC, sans-serif" font-size="' + (isTop3 ? 18 : 17) + '" font-weight="' + (isTop3 ? 700 : 500) + '" fill="' + (isTop3 ? '#101018' : '#3a4250') + '">' +
+        '<tspan font-family="IBM Plex Mono, monospace" font-size="12" font-weight="500" fill="' + (rk === 1 ? '#2f7fe6' : '#9fb2c6') + '">' + String(rk).padStart(2, '0') + '</tspan>' +
+        '<tspan dx="7">' + esc(pl.name) + '</tspan></text>';
+    });
+    svg += '</svg>';
+
+    const h = m.highlights;
+    const matches = h.matches;
+    const busiestTile = h.busiest
+      ? '<div class="stat"><div class="lab">本周最活跃</div><div class="val name">' + esc(h.busiest.name) + '</div><div class="sub">' + h.busiest.matches + ' 场计分对局</div></div>'
+      : '<div class="stat"><div class="lab">本周最活跃</div><div class="val">—</div><div class="sub">本周无计分对局</div></div>';
+    const gainTile = h.topGain
+      ? '<div class="stat"><div class="lab">本周涨分最多</div><div class="val name">' + esc(h.topGain.name) + '</div><div class="sub">+' + Number(h.topGain.delta).toFixed(1) + ' 分 · ' + h.topGain.matches + ' 场</div></div>'
+      : '<div class="stat"><div class="lab">本周涨分最多</div><div class="val">—</div><div class="sub">本周无计分对局</div></div>';
+    const gapTile = h.leaderGap
+      ? '<div class="stat accent"><div class="lab">榜首分差</div><div class="val">' + Number(h.leaderGap.gap).toFixed(1) + '<span class="unit">分</span></div><div class="sub">' + esc(h.leaderGap.first) + ' ' + Number(h.leaderGap.firstPts).toFixed(1) + ' · ' + esc(h.leaderGap.second) + ' ' + Number(h.leaderGap.secondPts).toFixed(1) + '</div></div>'
+      : '';
+
+    document.getElementById('app').innerHTML =
+      '<div class="sheet viz-sheet">' +
+        topline() +
+        '<div class="viz-head">' +
+          '<div>' +
+            '<div class="series"><span class="rule"></span><span>武外乒坛周榜</span></div>' +
+            '<div class="viz-title">赛季排名走势</div>' +
+            '<div class="viz-sub"><span>' + esc(m.seasonShort) + '</span><span class="dot">·</span><span>前 15 名</span><span class="muted">数据截至 ' + esc(m.dateLabel) + '</span></div>' +
+          '</div>' +
+          '<img class="viz-head-logo" src="/Assets/files/logo.svg" alt="武外乒乓球社团徽标">' +
+        '</div>' +
+        '<div class="chart-wrap">' + svg + '</div>' +
+        '<div class="stat-grid">' +
+          '<div class="stat"><div class="lab">本周计分对局</div><div class="val">' + matches.scored + '<span class="unit">场</span></div><div class="sub">' + matches.participants + ' 人上场' + (matches.unscored ? ' · 另有 ' + matches.unscored + ' 场不计分' : '') + '</div></div>' +
+          busiestTile + gainTile + gapTile +
+        '</div>' +
+        '<div class="viz-footer">' +
+          '<span class="l">yglalpavir.github.io/wfls-tt-club</span>' +
+          '<span class="r">武外乒乓球社团<span>WFLS TT CLUB</span></span>' +
+        '</div>' +
+      '</div>';
+  }
+
+  if (!dataPath) {
+    document.getElementById('app').textContent = '缺少 data 参数';
+    return;
+  }
+  fetch(dataPath).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(m => {
+    if (view === 'viz') renderViz(m); else renderRank(m);
+    document.documentElement.setAttribute('data-rendered', '1');
+  }).catch(err => {
+    document.getElementById('app').innerHTML = '<pre style="padding:40px;color:#b91c1c;">' + esc(err && err.message || err) + '</pre>';
+  });
+})();
+</script>
+</body>
+</html>
