@@ -14,6 +14,8 @@
  * 输出：
  *   weekly-<date>-rank.png   图 1（1080×1440）
  *   weekly-<date>-viz.png    图 2（1080×1440）
+ *   weekly-<date>-chord.png  图 4（1080×1080）本周积分流向弦图 —— 数据可视化页上的原图，窗口 = 上一周日 → 报告日
+ *   weekly-<date>-trend.png  图 5（1080×760）积分趋势 —— 数据可视化页上的原图，最近 20 个数据点
  *   model.json               本次计算所用的完整数据（可复现/校对）
  *   caption-qq.txt            QQ 空间文案
  *   post-forum.md             学校论坛（武外茶馆 · Flarum）标题/标签/正文
@@ -24,9 +26,13 @@
  *   - 周变化基准 = 日期早于目标日的最后一个周日快照（不是上一个时间线节点，
  *     避免中途插入节点导致基准漂移）。
  *   - 本周统计窗口 = (上一周日, 目标日]；单打计分记录（类型 != 双打/不计分），
- *     不计分记录单独计数；双打不参与周榜主榜。
+ *     不计分记录单独计数；双打不参与周榜主榜。弦图用的是同一个窗口。
  *   - 图 3（完整榜单）仍由 ranking.html 在「2026年12月27日」日期节点上
  *     导出图片 → 导出全部，不由本脚本生成。
+ *   - 图 4 / 图 5 不是另画的：docs/weekly/viz-export.html 用同源 iframe 加载真实的
+ *     data_viz.html，把页面上的图表卡片挪到干净舞台上重画后截图，算分口径与页面完全一致。
+ *     导出页把自检结果写在 <html data-fit> 上，脚本同一次启动里 --dump-dom 读回来：
+ *     不是 ok 就报错，不出坏图。赛季首期没有「上一周」，跳过弦图。
  *
  * 依赖：Node 20+、本机 Chrome（无头截图，路径可用 CHROME_PATH 覆盖）。
  * 注意：tools/* 默认被 .gitignore 忽略；本文件已在 .gitignore 里显式放行。
@@ -259,7 +265,9 @@ function signedPoints(p) {
 function top3Line(m) {
   return m.top15.slice(0, 3).map(p => `${p.rank}. ${p.name} ${p.points.toFixed(1)}（${signedPoints(p)}）`).join(' ｜ ');
 }
-function makeCaptions(m) {
+/* opts.chord === false：弦图没出（空周 / 赛季首期）时文案里不引用它 */
+function makeCaptions(m, opts) {
+  const withChord = !!m.prevDate && !(opts && opts.chord === false);
   const h = m.highlights;
   const mt = h.matches;
   const dateCN = `${+m.date.slice(5, 7)} 月 ${+m.date.slice(8, 10)} 日`;
@@ -298,6 +306,9 @@ function makeCaptions(m) {
     `![本周积分榜 Top 15](weekly-${m.date}-rank.png)`,
     '',
     `![本赛季排名走势](weekly-${m.date}-viz.png)`,
+    ...(withChord ? ['', `![本周积分流向弦图](weekly-${m.date}-chord.png)`] : []),
+    '',
+    `![积分趋势（最近 20 个数据点）](weekly-${m.date}-trend.png)`,
     '',
     `完整榜单（全部 ${m.totalPlayers} 人）见下方回复。`,
     '完整排名 / 积分明细 / 个人主页：https://yglalpavir.github.io/wfls-tt-club'
@@ -308,7 +319,7 @@ function makeCaptions(m) {
     '',
     '- 标题：`【武外乒坛周榜】' + m.dateLabel + '｜本周积分榜`',
     '- 标签：`社团`',
-    '- 主帖：下面正文 + 上传图 1（rank）和图 2（viz）',
+    '- 主帖：下面正文 + 上传图 1（rank）、图 2（viz）' + (withChord ? '、图 4（chord）' : '') + '和图 5（trend）',
     '- 1 楼回复：上传完整榜单图（图 3，ranking.html 导出全部）',
     '',
     '---',
@@ -369,28 +380,44 @@ function findChrome() {
   ].filter(Boolean);
   return candidates.find(p => { try { return fs.existsSync(p); } catch (e) { return false; } }) || null;
 }
-function launchChrome(chrome, args, timeoutMs) {
+function launchChrome(chrome, args, timeoutMs, opts) {
+  const capture = !!(opts && opts.captureDom);
   return new Promise(resolve => {
     const { spawn } = require('child_process');
     let done = false;
     let child;
+    let stdout = '';
     const finish = result => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       resolve(result);
     };
-    try { child = spawn(chrome, args, { cwd: ROOT, stdio: 'ignore' }); }
+    try { child = spawn(chrome, args, { cwd: ROOT, stdio: ['ignore', capture ? 'pipe' : 'ignore', 'ignore'] }); }
     catch (err) { resolve({ error: err }); return; }
+    if (capture) {
+      child.stdout.setEncoding('utf-8');
+      child.stdout.on('data', d => { if (stdout.length < 32 * 1024 * 1024) stdout += d; });
+    }
     const timer = setTimeout(() => {
       try { child.kill('SIGKILL'); } catch (e) {}
-      finish({ timeout: true });
+      finish({ timeout: true, stdout });
     }, timeoutMs);
     child.on('error', err => finish({ error: err }));
-    child.on('exit', code => finish({ code }));
+    child.on('exit', (code, signal) => {
+      const settle = () => finish({ code, signal, stdout });
+      if (!capture) { settle(); return; }
+      /* stdout 可能比 exit 晚一点才流完：等 close，但最多等 3 秒（子进程若继承了管道，close 可能迟迟不来） */
+      child.once('close', settle);
+      setTimeout(settle, 3000);
+    });
   });
 }
-async function screenshot(chrome, url, outPng) {
+/* opts.width / height：窗口尺寸；opts.captureDom：同一次启动里 --dump-dom，把 DOM 文本带回来
+   （导出页把自检结果写在 <html data-fit> 上）；opts.timeoutMs */
+async function screenshot(chrome, url, outPng, opts) {
+  opts = opts || {};
+  const width = opts.width || 1080, height = opts.height || 1440;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wfls-weekly-'));
   try {
     for (const mode of ['old', 'new']) {
@@ -399,16 +426,17 @@ async function screenshot(chrome, url, outPng) {
         '--headless=' + mode, '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
         '--user-data-dir=' + tmp,
         '--force-device-scale-factor=1',
-        '--window-size=1080,1440',
+        '--window-size=' + width + ',' + height,
         '--virtual-time-budget=25000',
-        '--screenshot=' + outPng,
-        url
+        '--screenshot=' + outPng
       ];
-      const r = await launchChrome(chrome, args, 60000);
+      if (opts.captureDom) args.push('--dump-dom');
+      args.push(url);
+      const r = await launchChrome(chrome, args, opts.timeoutMs || 60000, opts);
       if (r.error && r.error.code === 'ENOENT') throw new Error('无法启动 Chrome：' + chrome);
       /* Windows 下主进程有时先退出、子进程稍后才把 PNG 写完，最多等 8 秒 */
       for (let i = 0; i < 40; i++) {
-        if (fs.existsSync(outPng) && fs.statSync(outPng).size > 1000) return;
+        if (fs.existsSync(outPng) && fs.statSync(outPng).size > 1000) return { dom: r.stdout || '' };
         await new Promise(res => setTimeout(res, 200));
       }
     }
@@ -417,6 +445,21 @@ async function screenshot(chrome, url, outPng) {
     try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 2, retryDelay: 200 }); } catch (e) {}
   }
 }
+/* 图 4 / 图 5：数据可视化页上的原图，经 docs/weekly/viz-export.html 截取（见文件头「口径」） */
+const VIZ_EXPORTS = [
+  {
+    view: 'chord', label: '图 4 · 本周积分流向弦图', width: 1080, height: 1080,
+    query: m => 'chart=chord&date=' + m.date + '&from=' + m.prevDate + '&to=' + m.date,
+    when: m => !!m.prevDate, skipNote: '赛季首期没有「上一周」，没有可画的周窗口'
+  },
+  {
+    view: 'trend', label: '图 5 · 积分趋势（最近 20 个数据点）', width: 1080, height: 760,
+    query: m => 'chart=trend&date=' + m.date + '&points=20'
+  }
+];
+const decodeAttr = s => String(s == null ? '' : s)
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
 async function renderImages(model, outDir) {
   const chrome = findChrome();
   if (!chrome) throw new Error('找不到 Chrome；请设置环境变量 CHROME_PATH 指向 chrome/msedge 可执行文件');
@@ -426,11 +469,55 @@ async function renderImages(model, outDir) {
     const relModel = path.relative(ROOT, path.join(outDir, 'model.json')).split(path.sep).map(encodeURIComponent).join('/');
     const dataUrl = '/' + relModel;
     const out = {};
+    const skipped = [];          // [view, 原因]
+    const info = {};
     for (const view of ['rank', 'viz']) {
       const png = path.join(outDir, `weekly-${model.date}-${view}.png`);
       const url = `http://127.0.0.1:${port}/docs/weekly/weekly-card.html?view=${view}&data=${encodeURIComponent(dataUrl)}`;
       await screenshot(chrome, url, png);
       out[view] = png;
+    }
+
+    const failures = [];
+    for (const ex of VIZ_EXPORTS) {
+      if (ex.when && !ex.when(model)) { skipped.push([ex.view, ex.skipNote]); continue; }
+      const png = path.join(outDir, `weekly-${model.date}-${ex.view}.png`);
+      const url = `http://127.0.0.1:${port}/docs/weekly/viz-export.html?${ex.query(model)}`;
+      let fit = '', meta = '';
+      try {
+        for (let attempt = 1; ; attempt++) {
+          const r = await screenshot(chrome, url, png, { width: ex.width, height: ex.height, captureDom: true, timeoutMs: 120000 });
+          fit = decodeAttr((r.dom.match(/<html[^>]*data-fit="([^"]*)"/) || [])[1]);
+          meta = decodeAttr((r.dom.match(/<html[^>]*data-info="([^"]*)"/) || [])[1]);
+          /* 没拿到自检结果多半是偶发（页面没在时限内加载完）：重试一次。
+             拿到了但不是 ok 就不重试 —— 版式溢出是确定性的，重试只会白等 */
+          if (fit || attempt >= 2) break;
+          console.log(`  （${ex.label} 这次没拿到自检结果，重试一次）`);
+        }
+      } catch (err) {
+        /* 单张出错不拖累另一张：记下来，继续导出下一张 */
+        failures.push(`${ex.label}：${(err && err.message) || err}`);
+        continue;
+      }
+      /* 页面是空状态（这一周没有对局）：不算出错，不留图，跳过并说明 */
+      if (fit === 'empty') {
+        try { fs.unlinkSync(png); } catch (e) {}
+        skipped.push([ex.view, '这段时间没有可画的丝带（页面上是空状态）']);
+        continue;
+      }
+      if (!fit || fit !== 'ok') {
+        /* 自检没过：Chrome 已经把一张坏图写到磁盘了，删掉，别让它混进待发布的目录 */
+        try { fs.unlinkSync(png); } catch (e) {}
+        failures.push(!fit ? `${ex.label}：导出页没有返回自检结果（data_viz.html 可能没加载完）` : `${ex.label}：${fit}`);
+        continue;
+      }
+      out[ex.view] = png;
+      info[ex.view] = meta;
+    }
+    out.info = info;
+    out.skipped = skipped;
+    if (failures.length) {
+      throw new Error('图 1 / 图 2 已写出，但数据可视化页的图没导出成功：\n  ' + failures.join('\n  '));
     }
     return out;
   } finally {
@@ -494,8 +581,20 @@ async function renderImages(model, outDir) {
   if (args.render) {
     console.log('\n→ 渲染图片（无头 Chrome）…');
     const imgs = await renderImages(model, outDir);
-    console.log('  ' + path.relative(ROOT, imgs.rank));
-    console.log('  ' + path.relative(ROOT, imgs.viz));
+    /* 图 4 / 图 5 的行尾带上导出页的自检信息（人数 / 丝带数 / 数据点数），出图时顺手校对 */
+    for (const view of ['rank', 'viz', 'chord', 'trend']) {
+      if (imgs[view]) {
+        console.log('  ' + path.relative(ROOT, imgs[view]) + (imgs.info && imgs.info[view] ? '  ' + imgs.info[view] : ''));
+      }
+    }
+    (imgs.skipped || []).forEach(([view, note]) => {
+      const ex = VIZ_EXPORTS.find(e => e.view === view);
+      if (ex) console.log(`  （${ex.label} 已跳过：${note}）`);
+    });
+    /* 弦图是渲染时才知道能不能画的：没出的话文案里不能引用一张不存在的图，重新生成一份 */
+    if (!imgs.chord) {
+      fs.writeFileSync(paths.forum, makeCaptions(model, { chord: false }).forum + '\n', 'utf-8');
+    }
   }
 
   console.log('\n还差图 3（完整榜单）：');

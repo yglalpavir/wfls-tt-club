@@ -12,7 +12,7 @@ const CHORD_RING = 14;                   // 环厚
 const CHORD_R_IN = CHORD_R_OUT - CHORD_RING; // 环内半径 = 丝带挂载半径
 const CHORD_LABEL_R = CHORD_R_OUT + 16;  // 名字标签半径
 
-let chordState = { topN: 12, points: 20, lastNodes: null, ready: false };
+let chordState = { topN: 12, points: 20, lastNodes: null, ready: false, window: null }; // window = {from,to}：外部指定的统计窗口，null = 按「最近 N 个数据点」推算
 let chordHostBound = false;
 
 function chordL() { return i18n[currentLang] || {}; }
@@ -71,6 +71,31 @@ function chordRibbonPath(a0, a1, b0, b1, r) {
 
 /* ============ 数据：区间内每名球员的净变化 + 每对组合的净交换 ============ */
 
+/* 「最近 N 个数据点」对应的统计窗口（左开右闭 (from, to]）。
+   - 同一天的两个节点（周日快照 + 当天实时节点）算同一个数据点：否则「最近 2 个」会被同日的
+     实时节点占掉名额，窗口塌成当天，而不是一周。
+   - 起点不含当日：首个数据点当天的比赛已经计入该数据点本身，再算一次就重复了。
+   win = { from, to } 时直接用外部窗口（周报导出按报告日取「上一周日 → 报告日」）。 */
+function chordResolveWindow(points, win) {
+    const tl = (typeof rankingTimeline !== 'undefined' && rankingTimeline) ? rankingTimeline : [];
+    const nodesTl = tl.filter(t => t && t.time && !t.isInitial);
+    if (win && win.from && win.to) {
+        const from = String(win.from), to = String(win.to);
+        return { from: from, to: to, count: nodesTl.filter(t => t.time >= from && t.time <= to).length };
+    }
+    if (!nodesTl.length) return null;
+
+    const byDay = new Map();
+    nodesTl.forEach(t => { if (!byDay.has(t.time)) byDay.set(t.time, t); });
+    const days = Array.from(byDay.values()).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+    const want = Math.max(2, Math.min(points, days.length));
+    const sliced = days.slice(-want);
+    let from = sliced[0].time;
+    let to = getTodayStr();
+    if (from > to) { const tmp = from; from = to; to = tmp; }
+    return { from: from, to: to, count: sliced.length };
+}
+
 function chordCollect(from, to) {
     const deltas = new Map();   // 球员 -> 区间净变化
     const pairs = new Map();    // 'A\u0000B' -> { a, b, dA, dB, games }
@@ -78,7 +103,7 @@ function chordCollect(from, to) {
     if (!log.length) return { deltas, pairs };
 
     const sorted = getSortedScoreLog(log);
-    const windowRecords = sorted.filter(r => r && r['日期'] && r['日期'] >= from && r['日期'] <= to && !isDoublesRecord(r));
+    const windowRecords = sorted.filter(r => r && r['日期'] && r['日期'] > from && r['日期'] <= to && !isDoublesRecord(r));
 
     // 衰减权重按「区间内的比赛批次」计，跑完必须还原全局批次表
     const hasBatches = (typeof playerTypeBatches !== 'undefined');
@@ -123,16 +148,10 @@ function chordCollect(from, to) {
     return { deltas, pairs };
 }
 
-function chordBuildModel(points, topN) {
-    const tl = (typeof rankingTimeline !== 'undefined' && rankingTimeline) ? rankingTimeline : [];
-    const nodesTl = tl.filter(t => t && t.time && !t.isInitial);
-    if (!nodesTl.length) return null;
-
-    const want = Math.max(2, Math.min(points, nodesTl.length));
-    const sliced = nodesTl.slice(-want);
-    let from = sliced[0].time;
-    let to = getTodayStr();
-    if (from > to) { const tmp = from; from = to; to = tmp; }
+function chordBuildModel(points, topN, win) {
+    const range = chordResolveWindow(points, win);
+    if (!range) return null;
+    const from = range.from, to = range.to, count = range.count;
 
     const collected = chordCollect(from, to);
     const deltas = collected.deltas;
@@ -150,7 +169,7 @@ function chordBuildModel(points, topN) {
         });
     });
 
-    if (!rawLinks.length) return { from: from, to: to, count: sliced.length, nodes: [], links: [] };
+    if (!rawLinks.length) return { from: from, to: to, count: count, nodes: [], links: [] };
 
     // 先按活跃度（流入 + 流出）排名，只保留前 topN 名球员
     const totals = new Map();
@@ -181,7 +200,7 @@ function chordBuildModel(points, topN) {
         }
     }
     nodes.sort((x, y) => (y.in + y.out) - (x.in + x.out));
-    return { from: from, to: to, count: sliced.length, nodes: nodes, links: links };
+    return { from: from, to: to, count: count, nodes: nodes, links: links };
 }
 
 /* ============ 布局：扇区角度 + 每条丝带两端的切片 ============ */
@@ -247,7 +266,7 @@ function renderChordViz() {
     if (!host) return;
 
     const L = chordL();
-    const model = chordBuildModel(chordState.points, chordState.topN);
+    const model = chordBuildModel(chordState.points, chordState.topN, chordState.window);
 
     if (!model || !model.nodes.length) {
         chordState.lastNodes = null;
@@ -489,6 +508,7 @@ function initChordViz() {
         countEl.addEventListener('change', () => {
             chordState.points = clampInt(countEl.value, 2, 200);
             countEl.value = chordState.points;
+            chordState.window = null;   // 手动改数据点数 = 回到按数据点推算
             renderChordViz();
         });
     }
@@ -500,6 +520,12 @@ function initChordViz() {
             renderChordViz();
         });
     }
+}
+
+/* 外部指定统计窗口（周报导出用）：win = { from, to }，窗口为 (from, to]；传 null 恢复按数据点推算 */
+function chordSetWindow(win) {
+    chordState.window = (win && win.from && win.to) ? { from: String(win.from), to: String(win.to) } : null;
+    if (chordState.ready) renderChordViz();
 }
 
 function dataVizChordReapplyI18n() {

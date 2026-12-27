@@ -218,6 +218,7 @@ function calcMatchPointsDual(winner, loser, eventType, matchDate, snapshotDate, 
 // 定格条件与 getFreezeWeight 完全一致：非末批定格于下一批出现日、末批衰减到基准日、权重下限同一常量。
 let _rawPointsTableCache = null;    // { log, initial, t, floor, data: Map<record, {raw, base, gap}> }
 let _rawTableBuilding = false;      // 构建中禁止查表（防止 继承链/replay 递归进来）
+let _buildStartScratch = null;      // 建表期间的赛季起始分暂存（见 getSeasonStartScores）：只供建表自用，不进 _seasonStartCache
 /**
  * 构建（并缓存）「比赛记录 → 比赛当日口径产生分」表。
  * 缓存随 scoreLogData 引用与 起始分/半衰期/下限 变化失效，与引擎其它缓存同一约定。
@@ -229,6 +230,8 @@ function buildRawPointsTable() {
     if (!scoreLogData || !scoreLogData.length || !seasonsData || !seasonsData.length) { _rawPointsTableCache = { log: scoreLogData, initial: initialScoresData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, data }; return data; }
     _rawTableBuilding = true;
     const _savedBatches = playerTypeBatches;   // 构建过程会走赛季继承链，可能重算批次索引；不得改变调用方的批次口径
+    const _savedScratch = _buildStartScratch;
+    _buildStartScratch = new Map();
     try {
         // 双打走独立口径（组合为实体、初始分为成员单打分的折算），本表只服务单打口径
         const sorted = scoreLogData.filter(r => !isDoublesRecord(r)).slice().sort((a, b) => a['日期'].localeCompare(b['日期']));
@@ -274,7 +277,7 @@ function buildRawPointsTable() {
                 }
             }
         }
-    } finally { _rawTableBuilding = false; playerTypeBatches = _savedBatches; }
+    } finally { _rawTableBuilding = false; playerTypeBatches = _savedBatches; _buildStartScratch = _savedScratch; }
     _rawPointsTableCache = { log: scoreLogData, initial: initialScoresData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, data };
     return data;
 }
@@ -1070,24 +1073,35 @@ function _cacheSeasonStartScores(seasonIndex, scores, scoreLog, initialScores, s
 function getSeasonStartScores(seasonIndex) {
     if (!initialScoresData || !seasonsData) return {};
     if (seasonIndex <= 0) return { ...initialScoresData.initialScores };
-    // 缓存：数据源（scoreLogData 引用）不变时复用，WTT/club 切换时自动失效
-    if (!_seasonStartCache || _seasonStartCache.log !== scoreLogData) {
-        _seasonStartCache = { log: scoreLogData, map: new Map() };
+    // ★ 建表期间（_rawTableBuilding）查表被禁用，继承链只能回退「快照口径」定档，算出的起始分
+    //   与查完整表的结果并不相等（曾造成实时节点与同日快照相差 0.5，2026-12-27）。
+    //   这批值只供建表自己定分差档位用，存进临时表、建表结束即丢弃 —— 不能落进 _seasonStartCache：
+    //   否则抢占时间线回填（_cacheSeasonStartScores 只在空位上写）的位置，实时排名等后续调用
+    //   就一直拿另一套起始分。WTT 非衰减模式下两条链数值相同，不受影响。
+    let store;
+    if (_rawTableBuilding) {
+        store = _buildStartScratch || (_buildStartScratch = new Map());
+    } else {
+        // 缓存：数据源（scoreLogData 引用）不变时复用，WTT/club 切换时自动失效
+        if (!_seasonStartCache || _seasonStartCache.log !== scoreLogData) {
+            _seasonStartCache = { log: scoreLogData, map: new Map() };
+        }
+        store = _seasonStartCache.map;
     }
-    const cached = _seasonStartCache.map.get(seasonIndex);
+    const cached = store.get(seasonIndex);
     if (cached) return { ...cached };
     // 🔥 链式复用：从已缓存的最近赛季起步只补算缺口，链上中间赛季一并入缓存。
     //    调用方按 0..N-1 顺序预热（如个人统计页）时，整体从 O(N²) 次全量重放降为 O(N) 次。
     let startIdx = 0;
     let startScores = { ...initialScoresData.initialScores };
     for (let j = seasonIndex - 1; j >= 1; j--) {
-        const lower = _seasonStartCache.map.get(j);
+        const lower = store.get(j);
         if (lower) { startIdx = j; startScores = { ...lower }; break; }
     }
     const sortedLog = getSortedScoreLog(scoreLogData);
     for (let i = startIdx; i < seasonIndex; i++) {
         startScores = computeInheritedScores(sortedLog, startScores, seasonsData[i], initialScoresData.initialScores);
-        if (!_seasonStartCache.map.has(i + 1)) _seasonStartCache.map.set(i + 1, { ...startScores });
+        if (!store.has(i + 1)) store.set(i + 1, { ...startScores });
     }
     return { ...startScores };
 }

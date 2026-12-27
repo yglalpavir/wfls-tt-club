@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<title>周报 · 数据可视化图表导出</title>
+<!--
+  docs/weekly/viz-export.html — 周报导出用：把 data_viz.html 上的「积分流向弦图」「积分趋势」原样截成图片。
+  由 tools/weekly_card.js 传入下面的参数后用无头 Chrome 截图（--screenshot 与 --dump-dom 同一次启动）：
+    chart=chord|trend     要截的图
+    date=YYYY-MM-DD       报告日：页面时间线截到这天，「今天」也按这天算（给过去的周日补图时用）
+    from / to=YYYY-MM-DD  仅弦图：统计窗口 (from, to]，周报取「上一周日 → 报告日」
+    points=N              数据点数：弦图不传 from/to 时按「最近 N 个数据点」；趋势图 = 最近 N 个
+  做法：同源 iframe 加载 /data_viz.html（页面自己的脚本 / 样式 / 算分口径，不另抄一份），等首屏渲染完 →
+  把目标图表卡片挪进干净的舞台、其余页面内容隐藏 → 按参数重画 → 自检并把结果写到 <html data-fit>：
+    data-fit="ok"            舞台没有溢出，可以截图
+    data-fit="empty"         这段时间没有可画的丝带（页面显示的是空状态）
+    data-fit="error: …"      页面没加载完 / 自检发现溢出，调用方应当报错而不是出一张坏图
+  字体、Chart.js 等经网络加载，必须通过 HTTP 打开，不能用 file://。
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+</style>
+</head>
+<body>
+<iframe id="frame" title="数据可视化页面"></iframe>
+<script>
+(function () {
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  const iso = k => (/^\d{4}-\d{2}-\d{2}$/.test(q.get(k) || '') ? q.get(k) : '');
+  const chart = q.get('chart') === 'trend' ? 'trend' : 'chord';
+  const date = iso('date');
+  const from = iso('from'), to = iso('to');
+  const points = Math.max(2, Math.min(200, parseInt(q.get('points'), 10) || 20));
+  const hasWindow = !!(from && to);
+
+  const frame = document.getElementById('frame');
+  const top = document.documentElement;
+  const finish = (fit, info) => {
+    top.setAttribute('data-fit', fit);
+    if (info) top.setAttribute('data-info', JSON.stringify(info));
+  };
+
+  const md = d => d ? (+d.slice(5, 7)) + '月' + (+d.slice(8, 10)) + '日' : '';
+  const nextDay = d => {
+    const t = new Date(d + 'T00:00:00Z');
+    t.setUTCDate(t.getUTCDate() + 1);
+    return t.toISOString().slice(0, 10);
+  };
+
+  /* 固定中文 + 浅色主题：周报是中文的，深色卡片不适合作分享图 */
+  try { localStorage.setItem('wfls-lang.v1', 'zh'); localStorage.removeItem('wfls-tt-theme'); } catch (e) {}
+
+  frame.addEventListener('load', () => {
+    const win = frame.contentWindow, doc = win.document;
+    /* 只用定时器等待，不要等 requestAnimationFrame：无头模式在截图前不出帧，等帧的 Promise 不会结束 */
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const timelineLen = () => { try { return win.eval('rankingTimeline.length') || 0; } catch (e) { return 0; } };
+    /* Chart.js 实例要用 Chart.getChart() 取：页面里的 pointsTrendChart 是 let 声明的全局，
+       window.pointsTrendChart 拿到的是同名 id 的 <canvas> 元素 */
+    const trendChart = () => {
+      try {
+        const cv = doc.getElementById('pointsTrendChart');
+        return (cv && win.Chart && typeof win.Chart.getChart === 'function') ? win.Chart.getChart(cv) : null;
+      } catch (e) { return null; }
+    };
+
+    (async () => {
+      try {
+        /* 等页面首屏渲染完：弦图已画出、趋势图实例已建、时间线已有数据 */
+        for (let i = 0; i < 200; i++) {
+          if (doc.querySelector('#chordContainer svg.chord-svg') && trendChart() && timelineLen()) break;
+          await wait(200);
+        }
+        if (!timelineLen()) { finish('error: 数据可视化页没有加载出排名数据'); return; }
+        doc.documentElement.classList.remove('dark-mode');
+
+        /* 报告日：时间线截到这天，页面里的「今天」也按这天算（窗口终点 / 实时节点标签都跟着走） */
+        if (date) {
+          win.eval('rankingTimeline = rankingTimeline.filter(function (n) { return n.time <= ' + JSON.stringify(date) + '; });');
+          win.getTodayStr = function () { return date; };
+        }
+
+        const zh = (win.i18n && win.i18n.zh) || {};
+        if (chart === 'chord') await exportChord(win, doc, zh); else await exportTrend(win, doc, zh);
+      } catch (e) {
+        finish('error: ' + (e && e.message ? e.message : e));
+      }
+    })();
+
+    /* ---------- 舞台：标题行 + 页面的图表卡片 + 来源行，其余页面内容全部隐藏 ---------- */
+    function mountStage(card, title, sub) {
+      const L = win.i18n && win.i18n.zh || {};
+      doc.head.insertAdjacentHTML('beforeend', '<style>' + [
+        'html, body { margin: 0 !important; padding: 0 !important; height: 100% !important; overflow: hidden !important; background: #fff !important; }',
+        'body { position: static !important; }',
+        'body > :not(#wk-stage):not(script):not(noscript) { display: none !important; }',
+        '#wk-stage { position: absolute; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: 40px 56px 32px; background: #fff; color: var(--text-primary); }',
+        '#wk-head { flex: 0 0 auto; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }',
+        '#wk-head .t { font-size: 30px; font-weight: 800; letter-spacing: 2px; color: var(--text-primary); white-space: nowrap; }',
+        '#wk-head .s { font-size: 15px; color: var(--text-muted); white-space: nowrap; }',
+        '#wk-foot { flex: 0 0 auto; margin-top: 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }',
+        '#wk-stage .viz-chart-container { flex: 1 1 auto; min-height: 0; width: 100%; margin: 0; transform: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #fff !important; border: 1px solid var(--border-color) !important; border-radius: 16px; }',
+        /* 交互提示 / 区间文字 / 悬浮气泡在静态图里没有意义：区间改写在标题行，避免「20 日还是 21 日」打架 */
+        '#wk-stage .chord-range, #wk-stage .viz-chart-head, #wk-stage .chord-tooltip, #wk-stage .viz-chart-tip { display: none !important; }',
+        '#wk-stage .chord-svg { flex: 1 1 0; min-height: 0; max-height: none; }'
+      ].join('\n') + '</style>');
+
+      const stage = doc.createElement('div');
+      stage.id = 'wk-stage';
+      stage.innerHTML =
+        '<div id="wk-head"><span class="t"></span><span class="s"></span></div>' +
+        '<div id="wk-foot"><span></span><span>yglalpavir.github.io/wfls-tt-club/data_viz.html</span></div>';
+      stage.querySelector('#wk-head .t').textContent = title;
+      stage.querySelector('#wk-head .s').textContent = sub;
+      stage.querySelector('#wk-foot span').textContent = '武外乒乓球社团 · ' + (L.data_viz_title || '数据可视化');
+      stage.insertBefore(card, stage.querySelector('#wk-foot'));
+      doc.body.appendChild(stage);
+      return stage;
+    }
+
+    /* 自检：舞台和卡片都不能有溢出（溢出的内容会被 overflow 裁掉，等于出了一张坏图） */
+    function overflowOf(el) {
+      return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1
+        ? el.scrollWidth + '×' + el.scrollHeight + ' > ' + el.clientWidth + '×' + el.clientHeight
+        : '';
+    }
+
+    async function exportChord(zh) {
+      const card = doc.getElementById('chordContainer');
+      const end = hasWindow ? to : date;
+      const start = hasWindow ? nextDay(from) : '';
+      const range = start && end ? md(start) + ' – ' + md(end) : (end ? '截至 ' + md(end) : '');
+      mountStage(card, zh.data_viz_chord_title || '积分流向弦图',
+        (hasWindow ? '本周 ' : '') + range + ' · 仅统计单打');
+
+      if (hasWindow) {
+        win.chordSetWindow({ from: from, to: to });           // 周报：上一周日 → 报告日
+      } else {
+        win.chordSetWindow(null);                              // 页面口径：最近 N 个数据点
+        const el = doc.getElementById('chordDataCount');
+        if (el) { el.value = String(points); el.dispatchEvent(new win.Event('change')); }
+      }
+      await wait(400);
+
+      const svg = card.querySelector('svg.chord-svg');
+      if (!svg) { finish('empty', { reason: '这段时间没有可画的丝带' }); return; }
+      const box = svg.getBoundingClientRect();
+      const info = {
+        from: hasWindow ? from : null, to: hasWindow ? to : date,
+        nodes: card.querySelectorAll('g.chord-node').length,
+        ribbons: card.querySelectorAll('.chord-ribbon').length,
+        svg: [Math.round(box.width), Math.round(box.height)]
+      };
+      const bad = [overflowOf(doc.getElementById('wk-stage')), overflowOf(card)].filter(Boolean).join('; ');
+      finish(bad ? 'error: 舞台溢出 ' + bad : 'ok', info);
+    }
+
+    async function exportTrend(zh) {
+      const canvas = doc.getElementById('pointsTrendChart');
+      const card = canvas.closest('.viz-chart-container');
+      const countEl = doc.getElementById('pointsTrendDataCount');
+      if (countEl) countEl.value = String(points);
+      const before = trendChart();
+      mountStage(card, '', '');   // 先把卡片放进舞台再重画，画布一落下来就是最终尺寸
+
+      /* 重新走一遍页面的初始化：默认入选的「前 8 名」按截到报告日的时间线重算，数据点数取上面的输入框 */
+      win.initDataViz();
+      for (let i = 0; i < 200 && trendChart() === before; i++) await wait(100);   // 等新实例建起来
+      const want = Math.min(points, timelineLen());
+      for (let i = 0; i < 200; i++) {
+        const c = trendChart();
+        if (c && c !== before && c.data.labels.length === want) break;
+        await wait(100);
+      }
+      await wait(600);            // 等 ResizeObserver 把画布尺寸稳定下来
+      const c = trendChart();
+      if (!c || c === before) { finish('error: 积分趋势图没有渲染出来'); return; }
+      c.resize();
+      c.update('none');           // 直接画到动画终帧，不依赖动画计时
+      await wait(300);
+
+      const n = c.data.datasets.length;
+      const end = date || '';
+      const head = doc.getElementById('wk-head');
+      head.querySelector('.t').textContent = zh.data_viz_points_trend || '积分趋势';
+      head.querySelector('.s').textContent =
+        (zh.data_viz_recent || '最近') + ' ' + c.data.labels.length + ' ' + (zh.data_viz_data_points || '个数据点') +
+        (end ? ' · 截至 ' + md(end) : '') + ' · 前 ' + n + ' 名球员';
+
+      const box = canvas.getBoundingClientRect();
+      const info = {
+        labels: c.data.labels.length, players: n,
+        first: String(c.data.labels[0] || ''), last: String(c.data.labels[c.data.labels.length - 1] || ''),
+        canvas: [Math.round(box.width), Math.round(box.height)]
+      };
+      const bad = [overflowOf(doc.getElementById('wk-stage')), overflowOf(card)].filter(Boolean).join('; ');
+      finish(bad ? 'error: 舞台溢出 ' + bad : 'ok', info);
+    }
+  });
+
+  frame.src = '/data_viz.html';
+})();
+</script>
+</body>
+</html>
