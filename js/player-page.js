@@ -17,14 +17,13 @@ function getLatestSnapshotRow(playerName) {
     return null;
 }
 
-// 最近快照中的当前排名
+// 最近快照中的当前排名（名次口径同排名表：同分并列，assignTiedRanks；节点 data 已按积分降序）
 function getCurrentRank(playerName) {
     for (let i = rankingTimeline.length - 1; i >= 0; i--) {
         const t = rankingTimeline[i];
         if (t && t.data && t.data.length) {
-            const sorted = [...t.data].sort((a, b) => (b['当前积分'] || 0) - (a['当前积分'] || 0));
-            const idx = sorted.findIndex(p => p['姓名'] === playerName);
-            if (idx >= 0) return idx + 1;
+            const me = assignTiedRanks(t.data).find(p => p['姓名'] === playerName);
+            if (me) return me.rank;
         }
     }
     return null;
@@ -109,49 +108,39 @@ function renderPlayerHeader(player) {
     content.appendChild(header);
 }
 
-// 计算球员全部比赛记录（逐赛季回放，含赛季继承），返回按日期倒序 rows
+// 计算球员全部比赛记录（实时口径台账：快照日 = 今天，逐赛季回放、含赛季继承），返回按日期倒序 rows。
+// 回放本体与对比页交锋表共用 score-engine 的 replayRealtimeLedgerRecords（两处同口径）；
+// 这里只负责把本人相关的记录整理成战绩行。
 function computePlayerMatchRecords(playerName) {
-    const sortedLog = [...scoreLogData].sort((a, b) => a['日期'].localeCompare(b['日期']));
-    const matchOccMap = computeMatchOccurrenceMap(sortedLog);
+    const matchOccMap = computeMatchOccurrenceMap(scoreLogData);
     const rows = [];
-    const seasons = (seasonsData && seasonsData.length) ? seasonsData : [];
-    for (let si = 0; si < seasons.length; si++) {
-        const season = seasons[si];
-        const startScores = getSeasonStartScores(si);
-        const scores = { ...startScores };
-        const windowLog = sortedLog.filter(r => r['日期'] >= season.startDate && r['日期'] <= season.endDate);
-        const prevBatches = playerTypeBatches;
-        playerTypeBatches = buildPlayerTypeBatches(windowLog);
-        for (const r of windowLog) {
-            if (isBonusRecord(r)) {
-                const t = r['对象'], b = parseFloat(r['分数']) || 0;
-                if (!scores[t]) scores[t] = DEFAULT_INITIAL_SCORE;
-                if (t === playerName) {
-                    rows.push({ date: r['日期'], type: i18n[currentLang].score_type_bonus, opp: '-', isWin: true, isBonus: true, pre: scores[t], change: b, post: scores[t] + b });
-                }
-                scores[t] = Math.max(SCORE_FLOOR, scores[t] + b);
-            } else if (isMatchRecord(r)) {
-                const w = r['胜者'], l = r['负者'];
-                if (!scores[w]) scores[w] = DEFAULT_INITIAL_SCORE;
-                if (!scores[l]) scores[l] = DEFAULT_INITIAL_SCORE;
-                const wgDual = calcMatchPointsDual(w, l, r['类型'], r['日期'], getTodayStr(), scores, r['赛制'], r);
-                const wg = wgDual.wGain, wl = wgDual.lLoss;
-                const rawGain = calcRawPoints(w, l, r['类型'], scores, r['赛制'], r);
-                if (w === playerName || l === playerName) {
-                    const isDraw = isDrawRecord(r);
-                    const isWin = !isDraw && w === playerName;
-                    const pre = scores[playerName];
-                    const oppPre = scores[isWin ? l : (w === playerName ? l : w)];
-                    const rawChange = isDraw ? rawGain * drawNetFactor() : (isWin ? rawGain : -rawGain * LOSER_POINT_MULTIPLIER);
-                    const change = isDraw ? (wgDual.wGain - wgDual.lLoss) : (isWin ? wg : -wl);
-                    rows.push({ date: r['日期'], type: r['类型'], opp: isWin ? l : (w === playerName ? l : w), isWin: isWin, isDraw: isDraw, isBonus: false, pre: pre, oppPre: oppPre, rawChange: rawChange, change: change, post: pre + change, score: r['比分'] || null, games: Array.isArray(r['局分']) ? r['局分'] : null, n: matchOccMap.get(r) || 1 });
-                }
-                scores[w] = Math.max(SCORE_FLOOR, scores[w] + wg);
-                scores[l] = Math.max(SCORE_FLOOR, scores[l] - wl);
-            }
+    replayRealtimeLedgerRecords(getTodayStr(), (r, scores, dual, raw) => {
+        if (dual === null) {   // 加分记录（raw = 分数）
+            const t = r['对象'];
+            if (t !== playerName) return;
+            rows.push({ date: r['日期'], type: i18n[currentLang].score_type_bonus, opp: '-', isWin: true, isBonus: true, pre: scores[t], change: raw, post: Math.max(SCORE_FLOOR, scores[t] + raw) });
+            return;
         }
-        playerTypeBatches = prevBatches;
-    }
+        const w = r['胜者'], l = r['负者'];
+        const mine = (w === playerName);
+        if (!mine && l !== playerName) return;
+        const isDraw = isDrawRecord(r);
+        const isWin = !isDraw && mine;
+        const pre = scores[playerName];
+        const oppPre = scores[mine ? l : w];
+        // 变动只取本人一侧（胜 +wGain / 负 −lLoss；平局取本人在 胜者/负者 位上的净额），
+        // 不能把双方净额相加——那是两人合计，不是本人的变动
+        const change = (isWin || (isDraw && mine)) ? dual.wGain : -dual.lLoss;
+        const rawChange = isDraw ? raw * drawNetFactor() : (isWin ? raw : -raw * LOSER_POINT_MULTIPLIER);
+        rows.push({
+            date: r['日期'], type: r['类型'], opp: mine ? l : w, isWin: isWin, isDraw: isDraw, isBonus: false,
+            // 赛后分同引擎逐步地板钳制（触底时 赛前 + 变动 会低于 1200）
+            pre: pre, oppPre: oppPre, rawChange: rawChange, change: change, post: Math.max(SCORE_FLOOR, pre + change),
+            score: r['比分'] || null, games: Array.isArray(r['局分']) ? r['局分'] : null,
+            n: matchOccMap.get(r) || 1,
+            rawW: w, rawL: l   // 记录里的原始 胜者/负者（生成详情链接用；平局行的链接顺序不随本人所在侧调换）
+        });
+    });
     rows.sort((a, b) => b.date.localeCompare(a.date));
     return rows;
 }
@@ -176,7 +165,7 @@ function renderPlayerMatchTable(playerName, records) {
         const signRaw = r.rawChange >= 0 ? '+' : '';
         const signDec = r.change >= 0 ? '+' : '';
         const cc = r.change >= 0 ? 'score-change-positive' : 'score-change-negative';
-        const mdUrl = escapeHtml(buildMatchDetailUrl(r.date, r.type, r.isWin ? playerName : r.opp, r.isWin ? r.opp : playerName, r.n));
+        const mdUrl = escapeHtml(buildMatchDetailUrl(r.date, r.type, r.rawW, r.rawL, r.n));
         /* 负行按球员视角展示比分/局分（存储为胜者视角，对调数字、局序不变） */
         const gamesView = playerViewGames(r.games, r.isWin);
         const scoreCell = hasScore ? `<td${gamesView && gamesView.length ? ` title="${i18n[currentLang].sb_games_label || '局分'}：${escapeHtml(gamesView.join(' '))}"` : ''}>${r.score ? escapeHtml(playerViewScore(r.score, r.isWin)) : '-'}</td>` : '';
@@ -221,8 +210,11 @@ function renderPlayerDoublesTable(playerName) {
     if (!container) return;
     const rows = computePlayerDoublesRecords(playerName);
     if (!rows.length) { container.innerHTML = ''; return; }
+    // 胜率分母 = 分出胜负的场次（平局只计场次，不进分母）
     const wins = rows.filter(r => r.isWin).length;
-    const rate = rows.length ? Math.round(wins / rows.length * 100) : 0;
+    const draws = rows.filter(r => r.isDraw).length;
+    const decided = rows.length - draws;
+    const rate = decided > 0 ? Math.round(wins / decided * 100) : 0;
     const hasScore = rows.some(r => r.score || (r.games && r.games.length));
     const rowsHtml = rows.map(r => {
         const res = r.isDraw ? '<td class="result-draw">' + i18n[currentLang].score_result_draw + '</td>' : (r.isWin ? '<td class="result-win">' + i18n[currentLang].score_result_win + '</td>' : '<td class="result-loss">' + i18n[currentLang].score_result_loss + '</td>');

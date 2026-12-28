@@ -1339,12 +1339,17 @@ function wttGetCategoryDisplayName() {
 }
 
 function wttUpdatePageCategoryDisplay() {
+    const info = wttGetCategoryInfo();
+    const name = wttGetCategoryDisplayName();
     const catEl = document.getElementById('wttCatName');
     if (catEl) {
-        const info = wttGetCategoryInfo();
-        catEl.textContent = wttGetCategoryDisplayName();
+        catEl.textContent = name;
         catEl.style.color = info.color;
     }
+    document.querySelectorAll('[data-wtt-cat]').forEach(el => {
+        el.textContent = name;
+        el.style.color = info.color;
+    });
 }
 
 /**

@@ -173,8 +173,8 @@ function getRankSnapshotMap() {
     for (let i = rankingTimeline.length - 1; i >= 0; i--) {
         if (rankingTimeline[i].data && rankingTimeline[i].data.length > 0) { cd = rankingTimeline[i].data; break; }
     }
-    const sorted = [...cd].sort((a, b) => (b['当前积分'] || 0) - (a['当前积分'] || 0));
-    sorted.forEach((p, i) => { rankMap[p['姓名']] = i + 1; rowMap[p['姓名']] = p; });
+    // 名次口径同排名表：同分并列（assignTiedRanks；cd 已按积分降序）
+    assignTiedRanks(cd).forEach(p => { rankMap[p['姓名']] = p.rank; rowMap[p['姓名']] = p; });
     // 不活跃球员：使用当前赛季继承起始积分
     if (seasonsData && seasonsData.length > 0) {
         let seasonIdx = seasonsData.length - 1;
@@ -280,6 +280,13 @@ function renderPlayerIndex() {
 }
 
 function getApproxScoreAtDate(playerName, targetDate, sortedLog, startScores, beforeMatch) {
+    // 常规调用（含当日）：引擎按球员回放（与整季回放逐位相等），且不改写全局 playerTypeBatches——
+    // 原先每次整季回放并把批次索引留成"某对手最后交手日"的窗口，污染同页后续计算。
+    if (!beforeMatch && typeof getPlayerScoreAsOf === 'function') {
+        const v = getPlayerScoreAsOf(playerName, targetDate);
+        return Math.round(typeof v === 'number' ? v : DEFAULT_INITIAL_SCORE);
+    }
+    // beforeMatch=true（严格早于 targetDate；当前无调用方）：保留整季回放
     // 找到目标日期所在的赛季，使用赛季继承起始积分
     let effectiveStartScores = { ...startScores };
     let seasonStartDate = '';
@@ -300,33 +307,36 @@ function getApproxScoreAtDate(playerName, targetDate, sortedLog, startScores, be
     }
 
     const sc = { ...effectiveStartScores };
-    // 构建赛季内 [seasonStartDate, targetDate] 的批次定格索引
+    // 构建赛季内 [seasonStartDate, targetDate] 的批次定格索引（用完恢复，避免污染同页其它口径）
+    const prevBatches = playerTypeBatches;
     playerTypeBatches = buildPlayerTypeBatches(sortedLog.filter(r => (!seasonStartDate || r['日期'] >= seasonStartDate) && r['日期'] <= targetDate));
-    for (const r of sortedLog) {
-        // 跳过赛季开始前的记录
-        if (seasonStartDate && r['日期'] < seasonStartDate) continue;
-        if (beforeMatch ? (r['日期'] >= targetDate) : (r['日期'] > targetDate)) break;
-        if (isMatchRecord(r)) {
-            const w = r['胜者'], l = r['负者'];
-            if (!sc[w]) sc[w] = DEFAULT_INITIAL_SCORE;
-            if (!sc[l]) sc[l] = DEFAULT_INITIAL_SCORE;
-            const { wGain: wg, lLoss: wl } = calcMatchPointsDual(w, l, r['类型'], r['日期'], targetDate, sc, r['赛制'], r);
-            sc[w] = Math.max(SCORE_FLOOR, sc[w] + wg);
-            sc[l] = Math.max(SCORE_FLOOR, sc[l] - wl);
-        } else if (isBonusRecord(r)) {
-            const t = r['对象'];
-            const b = parseFloat(r['分数']) || 0;
-            if (!sc[t]) sc[t] = DEFAULT_INITIAL_SCORE;
-            sc[t] = Math.max(SCORE_FLOOR, sc[t] + b);
+    try {
+        for (const r of sortedLog) {
+            // 跳过赛季开始前的记录
+            if (seasonStartDate && r['日期'] < seasonStartDate) continue;
+            if (beforeMatch ? (r['日期'] >= targetDate) : (r['日期'] > targetDate)) break;
+            if (isMatchRecord(r)) {
+                const w = r['胜者'], l = r['负者'];
+                if (!sc[w]) sc[w] = DEFAULT_INITIAL_SCORE;
+                if (!sc[l]) sc[l] = DEFAULT_INITIAL_SCORE;
+                const { wGain: wg, lLoss: wl } = calcMatchPointsDual(w, l, r['类型'], r['日期'], targetDate, sc, r['赛制'], r);
+                sc[w] = Math.max(SCORE_FLOOR, sc[w] + wg);
+                sc[l] = Math.max(SCORE_FLOOR, sc[l] - wl);
+            } else if (isBonusRecord(r)) {
+                const t = r['对象'];
+                const b = parseFloat(r['分数']) || 0;
+                if (!sc[t]) sc[t] = DEFAULT_INITIAL_SCORE;
+                sc[t] = Math.max(SCORE_FLOOR, sc[t] + b);
+            }
         }
-    }
+    } finally { playerTypeBatches = prevBatches; }
     return Math.round(sc[playerName] || DEFAULT_INITIAL_SCORE);
 }
 
 // 计算个人总览数据（renderPersonalStats 与 player.html 战绩卡导出共用，避免口径漂移）
 function computePersonalStatsData(playerName) {
     if (!scoreLogData || !scoreLogData.length) return null;
-    const sortedLog = [...scoreLogData].sort((a, b) => a['日期'].localeCompare(b['日期']));
+    const sortedLog = getSortedScoreLog(scoreLogData);
     const allMatches = sortedLog.filter(r => isMatchRecord(r) && (r['胜者'] === playerName || r['负者'] === playerName));
     const totalMatches = allMatches.length;
     const wins = allMatches.filter(r => r['胜者'] === playerName && !isDrawRecord(r)).length;
@@ -366,13 +376,8 @@ function computePersonalStatsData(playerName) {
             if (!me) continue;
             const score = Math.round(me['当前积分']);
             if (score > maxScore) maxScore = score;
-            // 排名：按积分降序，同分同名
-            const sorted = [...t.data].sort((a, b) => b['当前积分'] - a['当前积分']);
-            let rank = 1;
-            for (let i = 0; i < sorted.length; i++) {
-                if (i > 0 && sorted[i]['当前积分'] < sorted[i - 1]['当前积分']) rank = i + 1;
-                if (sorted[i]['姓名'] === playerName) break;
-            }
+            // 排名：同排名表口径（同分并列；t.data 已按积分降序）
+            const rank = assignTiedRanks(t.data).find(p => p['姓名'] === playerName).rank;
             if (!t.isInitial && rank < bestRank) bestRank = rank;
             scoreHistory.push({
                 label: getNodeDisplayLabel(t),
@@ -396,7 +401,7 @@ function computePersonalStatsData(playerName) {
     const curMine = currentCd.find(p => p['姓名'] === playerName);
     const curScoreDisp = curMine && curMine['当前积分'] != null ? (typeof curMine['当前积分'] === 'number' ? curMine['当前积分'].toFixed(1) : curMine['当前积分']) : '-';
 
-    const dailyScoreHistory = computeDailyScoreHistory(playerName, sortedLog, startScores);
+    const dailyScoreHistory = computeDailyScoreHistoryCached(playerName);
 
     return { sortedLog, allMatches, startScores, currentCd, totalMatches, wins, draws, losses, percentile, maxScore, bestRank, scoreHistory, curScoreDisp, dailyScoreHistory };
 }
@@ -442,75 +447,9 @@ function renderPersonalStats(playerName, containerId) {
         s.curScore = oppCur ? oppCur['当前积分'] : getApproxScoreAtDate(opp, s.lastDate, sortedLog, startScores, false);
     }
 
-    // 使用赛季感知的积分状态来计算对手得分/失分
-    const scores = {};
-    let currentSeasonIdx = -1;
-    if (seasonsData && seasonsData.length > 0 && allMatches.length > 0) {
-        const firstMatchDate = allMatches[0]['日期'];
-        for (let si = 0; si < seasonsData.length; si++) {
-            if (firstMatchDate >= seasonsData[si].startDate && firstMatchDate <= seasonsData[si].endDate) {
-                currentSeasonIdx = si; break;
-            }
-        }
-        if (currentSeasonIdx === -1 && firstMatchDate > seasonsData[seasonsData.length - 1].endDate) {
-            currentSeasonIdx = seasonsData.length - 1;
-        }
-        if (currentSeasonIdx >= 0) {
-            const inheritedScores = getSeasonStartScores(currentSeasonIdx);
-            Object.assign(scores, inheritedScores);
-        }
-    }
-    if (Object.keys(scores).length === 0) {
-        Object.assign(scores, startScores);
-    }
-
-    const oppPointsGained = {};
-    const oppPointsLost = {};
-    // 对手积分变动属展示型指标：用全量日志构建批次定格索引
-    playerTypeBatches = buildPlayerTypeBatches(sortedLog);
-    for (const r of sortedLog) {
-        // 检查是否跨越赛季边界，应用50%继承
-        if (seasonsData && seasonsData.length > 0 && currentSeasonIdx >= 0) {
-            const nextSeasonIdx = currentSeasonIdx + 1;
-            if (nextSeasonIdx < seasonsData.length && r['日期'] >= seasonsData[nextSeasonIdx].startDate) {
-                // 跨越到下一个赛季：计算当前赛季末积分，应用50%继承
-                const seasonEnd = seasonsData[currentSeasonIdx].endDate;
-                const endScores = calculateEndScores(sortedLog, getSeasonStartScores(currentSeasonIdx), seasonsData[currentSeasonIdx].startDate, seasonEnd);
-                const inherited = {};
-                const ss = getSeasonStartScores(currentSeasonIdx);
-                for (const n in ss) { const es = endScores[n] || ss[n]; inherited[n] = ss[n] + (es - ss[n]) * 0.5; }
-                for (const n in initialScoresData.initialScores) { if (!inherited[n]) inherited[n] = initialScoresData.initialScores[n]; }
-                // 更新 scores 为继承后的积分
-                for (const n in scores) { scores[n] = inherited[n] || scores[n]; }
-                for (const n in inherited) { if (!(n in scores)) scores[n] = inherited[n]; }
-                currentSeasonIdx = nextSeasonIdx;
-            }
-        }
-
-        if (!isMatchRecord(r)) {
-            if (isBonusRecord(r)) {
-                const t = r['对象'];
-                const b = parseFloat(r['分数']) || 0;
-                if (!scores[t]) scores[t] = DEFAULT_INITIAL_SCORE;
-                scores[t] = Math.max(SCORE_FLOOR, scores[t] + b);
-            }
-            continue;
-        }
-        const w = r['胜者'], l = r['负者'];
-        if (!scores[w]) scores[w] = DEFAULT_INITIAL_SCORE;
-        if (!scores[l]) scores[l] = DEFAULT_INITIAL_SCORE;
-        const { wGain: wg, lLoss: wl } = calcMatchPointsDual(w, l, r['类型'], r['日期'], getTodayStr(), scores, r['赛制'], r);
-        // 以「对手」为键记录**本人**在该对手身上的得分/失分（口径同 data-viz.js）：
-        // 胜方记 wg（本人所得），败方记 wl（本人所失）。注意本文件的幸运星/克星当前按
-        // 胜率排序、未读这两个量，此处保持与 data-viz.js 一致以防日后复用时口径漂移。
-        if (w === playerName) {
-            oppPointsGained[l] = (oppPointsGained[l] || 0) + wg;
-        } else if (l === playerName) {
-            oppPointsLost[w] = (oppPointsLost[w] || 0) + wl;
-        }
-        scores[w] = Math.max(SCORE_FLOOR, scores[w] + wg);
-        scores[l] = Math.max(SCORE_FLOOR, scores[l] - wl);
-    }
+    // （此处曾有一整段全量回放，产出 oppPointsGained / oppPointsLost——两个量从未被读取，
+    //   纯死功，且会把全局批次索引冲成别的赛季。WTT 侧 7/25 已删，此处同步删除。
+    //   对手卡片所需的分数全部来自上面的 getApproxScoreAtDate。）
 
     const beatenOpps = Object.entries(oppStats)
         .filter(([_, s]) => s.wins > 0)
@@ -707,18 +646,25 @@ function renderPersonalStats(playerName, containerId) {
 }
 
 /**
- * 计算球员每日积分历史（从起始日至今日，每天一个数据点）
- * 使用快照日期作为 calcMatchPoints 的 snapshotDate，正确体现时间衰减
+ * 计算球员逐日积分历史（从首次出现日到今天，每天一个数据点），口径 = 引擎快照回放：
+ * 某一天的积分 = 以该日为快照日、回放 [所在赛季开始日, 该日] 窗口内的记录（同时间线快照 / 实时节点），
+ * 曲线因此在每个快照日上与时间线节点逐位相等，末日 = 实时积分。
  *
- * 优化策略：
- * - 预解析所有日期为时间戳，避免循环内重复 new Date()
- * - 分离赛事记录和加分记录，各自独立索引推进
+ * - 俱乐部（衰减模式）：产生分查表（比赛当日口径）之后，单打积分只取决于本人的记录——用
+ *   getPlayerScoreAsOf 按球员回放（只读，不改写全局批次索引）。原实现每天重建批次索引、按"回放中的
+ *   跑动分差"定档（查表之前的旧口径），曲线与时间线对不上，而且 O(天数 × 记录数)。
+ * - WTT / 非衰减模式：产生分依赖双方跑动分差，必须整表回放；但权重恒为 1、各日结果前缀一致，
+ *   改为单趟增量重放（记录按日志顺序各结算一次，每天收盘时取值），与逐日从头回放同序、结果逐位相同。
+ *
+ * @param {Object}  startScores  原始初始分（日期不在任何赛季内时的起算点）
+ * @param {boolean} collectTypes 可选：每个点附带 baseline（当季起始分）与 typeSums（当季各类型的净贡献，加分记在
+ *                              '__bonus' 键）。baseline + Σ typeSums = 当日积分（净贡献取回放中实际落账的变动）。
  */
 function computeDailyScoreHistory(playerName, sortedLog, startScores, collectTypes) {
     const history = [];
-    if (sortedLog.length === 0) return history;
+    if (!sortedLog || sortedLog.length === 0) return history;
 
-    // ---- 确定起始日期：球员首次出现的日期 ----
+    // ---- 起始日期：球员首次出现（比赛或加分）的那一天 ----
     let startDate = sortedLog[0]['日期'];
     for (const r of sortedLog) {
         if ((isMatchRecord(r) && (r['胜者'] === playerName || r['负者'] === playerName)) ||
@@ -727,138 +673,120 @@ function computeDailyScoreHistory(playerName, sortedLog, startScores, collectTyp
             break;
         }
     }
-    const now = new Date();
-    const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const seasons = (seasonsData && seasonsData.length) ? seasonsData : null;
+    const startNum = dayNum(startDate), todayNum = dayNum(getTodayStr());
+    // 天数 → 日期串（UTC 日历递增，不依赖访问者时区 / 夏令时）
+    const dayStr = (n) => {
+        const d = new Date(n * 86400000);
+        return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+    };
 
-    // ---- 预解析赛事记录和加分记录 ----
-    const matchRecs = [];   // { time, date, winner, loser, type, format }
-    const bonusRecs = [];   // { time, date, target, amount }
-
-    for (const r of sortedLog) {
-        const time = new Date(r['日期'] + 'T00:00:00').getTime();
-        if (isMatchRecord(r)) {
-            matchRecs.push({ time, date: r['日期'], winner: r['胜者'], loser: r['负者'], type: r['类型'], format: r['赛制'] });
-        } else if (isBonusRecord(r)) {
-            bonusRecs.push({ time, date: r['日期'], target: r['对象'], amount: parseFloat(r['分数']) || 0 });
-        }
-    }
-
-    // ---- 生成从起始日到今日的所有日期 ----
-    const allDates = [];
-    let cur = new Date(startDate + 'T00:00:00');
-    const endDate = new Date(today + 'T00:00:00');
-    while (cur <= endDate) {
-        allDates.push({ str: cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0'), time: cur.getTime() });
-        cur.setDate(cur.getDate() + 1);
-    }
-
-    // ---- 逐日计算积分（考虑赛季积分继承） ----
-    // 预计算每个赛季的继承起始积分
-    const seasonStartScoresMap = [];
-    if (seasonsData && seasonsData.length > 0) {
-        for (let si = 0; si < seasonsData.length; si++) {
-            seasonStartScoresMap.push(getSeasonStartScores(si));
-        }
-    }
-
-    for (const { str: dateStr, time: snapTime } of allDates) {
-        // 找到当前日期所属的赛季
-        let seasonIdx = -1;
-        if (seasonsData && seasonsData.length > 0) {
-            for (let si = 0; si < seasonsData.length; si++) {
-                const s = seasonsData[si];
-                if (dateStr >= s.startDate && dateStr <= s.endDate) {
-                    seasonIdx = si;
-                    break;
-                }
-            }
-            // 如果日期在所有赛季之后，使用最后一个赛季并延伸
-            if (seasonIdx === -1 && dateStr > seasonsData[seasonsData.length - 1].endDate) {
-                seasonIdx = seasonsData.length - 1;
-            }
-            // 如果日期在所有赛季之前，使用初始积分
-        }
-
-        // 确定起始积分和赛季范围
-        let sc;
-        let seasonStartDate, seasonEndDate;
-        if (seasonIdx >= 0 && seasonStartScoresMap[seasonIdx]) {
-            // 有赛季：使用该赛季的继承起始积分
-            sc = { ...seasonStartScoresMap[seasonIdx] };
-            seasonStartDate = seasonsData[seasonIdx].startDate;
-            seasonEndDate = dateStr; // 截止到当前日期
-        } else {
-            // 无赛季或日期在第一个赛季之前：使用原始初始积分
-            sc = { ...startScores };
-            seasonStartDate = startDate;
-            seasonEndDate = dateStr;
-        }
-
-        let mi = 0, bi = 0;
-
-        // 类型分解追踪（可选）：赛季基准 + 当季各类型贡献（每日按当日衰减重算），总和恒等于当日积分
-        let daySums = null, baselineVal = 0;
-        if (collectTypes) {
-            daySums = {};
-            baselineVal = (seasonIdx >= 0 && seasonStartScoresMap[seasonIdx])
-                ? (seasonStartScoresMap[seasonIdx][playerName] != null ? seasonStartScoresMap[seasonIdx][playerName] : DEFAULT_INITIAL_SCORE)
-                : (startScores[playerName] != null ? startScores[playerName] : DEFAULT_INITIAL_SCORE);
-        }
-
-        // 构建赛季内 [seasonStartDate, dateStr] 的批次定格索引（每赛季清零 + 时间截断定格）
-        playerTypeBatches = buildPlayerTypeBatches(matchRecs
-            .filter(r => (!seasonStartDate || r.date >= seasonStartDate) && r.date <= dateStr)
-            .map(r => ({ '胜者': r.winner, '负者': r.loser, '类型': r.type, '日期': r.date })));
-
-        // 只处理赛季内的赛事记录（从赛季开始到当前日期）
-        while (mi < matchRecs.length && matchRecs[mi].time <= snapTime) {
-            const m = matchRecs[mi];
-            // 跳过赛季开始前的记录
-            if (seasonIdx >= 0 && m.date < seasonStartDate) { mi++; continue; }
-
-            const w = m.winner, l = m.loser;
-            if (sc[w] === undefined) sc[w] = DEFAULT_INITIAL_SCORE;
-            if (sc[l] === undefined) sc[l] = DEFAULT_INITIAL_SCORE;
-
-            const base = getBaseScore((sc[w] || DEFAULT_INITIAL_SCORE) - (sc[l] || DEFAULT_INITIAL_SCORE));
-            const coeff = getEventCoefficient(m.type) * getFormatMultiplier(m.type, m.format);
-            // 胜负双方衰减权重分开：各按自己的 球员×类型 批次定格/衰减
-            const wg = base * coeff * getFreezeWeight(w, m.type, m.date, dateStr);
-            const wl = base * coeff * LOSER_POINT_MULTIPLIER * getFreezeWeight(l, m.type, m.date, dateStr);
-
+    if (SCORE_TIME_DECAY_ENABLED !== false && typeof getPlayerScoreAsOf === 'function') {
+        // ---- 俱乐部：按球员回放 ----
+        const baselineBySeason = new Map();   // 赛季下标 → 本人在该季的起始分
+        for (let n = startNum; n <= todayNum; n++) {
+            const dateStr = dayStr(n);
+            let baselineVal = 0, daySums = null;
             if (collectTypes) {
-                if (w === playerName) daySums[m.type] = (daySums[m.type] || 0) + wg;
-                else if (l === playerName) daySums[m.type] = (daySums[m.type] || 0) - wl;
+                const si = seasonIndexForDate(dateStr);
+                if (!baselineBySeason.has(si)) {
+                    const st = getSeasonStartScores(si);
+                    baselineBySeason.set(si, typeof st[playerName] === 'number' ? st[playerName] : DEFAULT_INITIAL_SCORE);
+                }
+                baselineVal = baselineBySeason.get(si);
+                daySums = {};
             }
-
-            sc[w] = Math.max(SCORE_FLOOR, sc[w] + wg);
-            sc[l] = Math.max(SCORE_FLOOR, sc[l] - wl);
-            mi++;
+            const score = getPlayerScoreAsOf(playerName, dateStr, collectTypes ? (r, delta, type) => {
+                daySums[type] = (daySums[type] || 0) + delta;
+            } : null);
+            history.push(psDailyPoint(dateStr, score, collectTypes, baselineVal, daySums));
         }
-
-        // 处理所有 <= 当日的加分记录（加分不随时间衰减）
-        while (bi < bonusRecs.length && bonusRecs[bi].time <= snapTime) {
-            const b = bonusRecs[bi];
-            // 跳过赛季开始前的记录
-            if (seasonIdx >= 0 && b.date < seasonStartDate) { bi++; continue; }
-            if (sc[b.target] === undefined) sc[b.target] = DEFAULT_INITIAL_SCORE;
-            if (collectTypes && b.target === playerName) daySums['__bonus'] = (daySums['__bonus'] || 0) + b.amount;
-            sc[b.target] = Math.max(SCORE_FLOOR, sc[b.target] + b.amount);
-            bi++;
-        }
-
-        history.push({
-            time: dateStr,
-            label: formatDateShort(dateStr),
-            score: Math.round((sc[playerName] || DEFAULT_INITIAL_SCORE) * 10) / 10
-        });
-        if (collectTypes) {
-            history[history.length - 1].baseline = baselineVal;
-            history[history.length - 1].typeSums = daySums;
-        }
+        return history;
     }
 
+    // ---- WTT / 非衰减模式：单趟增量重放 ----
+    const seasonStarts = seasons ? seasons.map((s, si) => getSeasonStartScores(si)) : [];
+    let sc = null, curSi = null, cursor = 0;
+    let baselineVal = 0, typeSums = null;
+    for (let n = startNum; n <= todayNum; n++) {
+        const dateStr = dayStr(n);
+        // 日期所属赛季：赛季内 → 该季；晚于末季 → 末季；其余（早于首季 / 赛季之间）→ -1，从原始初始分起算
+        let si = -1;
+        if (seasons) {
+            for (let k = 0; k < seasons.length; k++) {
+                const s = seasons[k];
+                if (dateStr >= s.startDate && dateStr <= s.endDate) { si = k; break; }
+            }
+            if (si === -1 && dateStr > seasons[seasons.length - 1].endDate) si = seasons.length - 1;
+        }
+        if (si !== curSi) {
+            const base = (si >= 0) ? seasonStarts[si] : startScores;
+            sc = Object.assign({}, base);
+            curSi = si;
+            baselineVal = (base && typeof base[playerName] === 'number') ? base[playerName] : DEFAULT_INITIAL_SCORE;
+            typeSums = collectTypes ? {} : null;
+            // 换段 = 换了一套起算分与记录范围（赛季内 = 本季记录；赛季外 = 当日之前全部记录），
+            // 已结算的记录要按新口径从头再过一遍，游标回卷（早于本季开始的记录由下面的过滤跳过）
+            cursor = 0;
+        }
+        const seasonStart = (si >= 0) ? seasons[si].startDate : null;
+        // 当日及之前的记录按日志顺序各结算一次（同引擎回放）；本季开始前的记录不进本季
+        while (cursor < sortedLog.length && sortedLog[cursor]['日期'] <= dateStr) {
+            const r = sortedLog[cursor++];
+            if (seasonStart !== null && r['日期'] < seasonStart) continue;
+            if (isMatchRecord(r)) {
+                const w = r['胜者'], l = r['负者'];
+                if (sc[w] === undefined) sc[w] = DEFAULT_INITIAL_SCORE;
+                if (sc[l] === undefined) sc[l] = DEFAULT_INITIAL_SCORE;
+                const { wGain: wg, lLoss: wl } = calcMatchPointsDual(w, l, r['类型'], r['日期'], dateStr, sc, r['赛制'], r);
+                if (typeSums) {
+                    if (w === playerName) typeSums[r['类型']] = (typeSums[r['类型']] || 0) + wg;
+                    else if (l === playerName) typeSums[r['类型']] = (typeSums[r['类型']] || 0) - wl;
+                }
+                sc[w] = Math.max(SCORE_FLOOR, sc[w] + wg);
+                sc[l] = Math.max(SCORE_FLOOR, sc[l] - wl);
+            } else if (isBonusRecord(r)) {
+                const t = r['对象'], b = parseFloat(r['分数']) || 0;
+                if (sc[t] === undefined) sc[t] = DEFAULT_INITIAL_SCORE;
+                if (typeSums && t === playerName) typeSums['__bonus'] = (typeSums['__bonus'] || 0) + b;
+                sc[t] = Math.max(SCORE_FLOOR, sc[t] + b);
+            }
+        }
+        // typeSums 是当季累计，逐日推进——每个点必须存当天的快照，不能存同一个对象的引用
+        history.push(psDailyPoint(dateStr, sc[playerName], collectTypes, baselineVal, collectTypes ? Object.assign({}, typeSums) : null));
+    }
     return history;
+}
+
+// 逐日曲线的一个数据点（1 位小数；缺失按默认初始分）
+function psDailyPoint(dateStr, score, collectTypes, baselineVal, typeSums) {
+    const pt = {
+        time: dateStr,
+        label: formatDateShort(dateStr),
+        score: Math.round((score || DEFAULT_INITIAL_SCORE) * 10) / 10
+    };
+    if (collectTypes) { pt.baseline = baselineVal; pt.typeSums = typeSums; }
+    return pt;
+}
+
+/**
+ * 逐日曲线（带类型分解）的页面内缓存：走势图（computePersonalStatsData）与积分来源构成（paComputeAnalyticsData）
+ * 原先各算一遍，切换语言再各算一遍。按 数据上下文（日志引用）+ 今天 + 球员 缓存。
+ * 返回的数组是共享的只读结果，调用方不得修改。
+ */
+let _dailyHistoryCache = { log: null, today: '', map: new Map() };
+function computeDailyScoreHistoryCached(playerName) {
+    const today = getTodayStr();
+    if (_dailyHistoryCache.log !== scoreLogData || _dailyHistoryCache.today !== today) {
+        _dailyHistoryCache = { log: scoreLogData, today: today, map: new Map() };
+    }
+    let h = _dailyHistoryCache.map.get(playerName);
+    if (!h) {
+        h = computeDailyScoreHistory(playerName, getSortedScoreLog(scoreLogData),
+            (initialScoresData && initialScoresData.initialScores) ? initialScoresData.initialScores : {}, true);
+        _dailyHistoryCache.map.set(playerName, h);
+    }
+    return h;
 }
 
 /**

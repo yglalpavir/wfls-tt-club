@@ -75,9 +75,24 @@ function getFormatMultiplier(eventType, matchFormat) {
     return (typeof mult === 'number' && mult > 0) ? mult : 1;
 }
 function getEventCoefficient(et) { if (!eventCoefficients) return 0.2; const v = eventCoefficients[et]; return (typeof v === 'number') ? v : 0.2; }
+// ===== 日期串 → 天数（缓存） =====
+// 衰减/定格权重只依赖两个日期相差的天数。原先每次都 new Date(str + 'T00:00:00') 解析——热路径上每条记录
+// 2~4 次（时间线每个快照、逐日回放每一天都重复），且在实行夏令时的时区会得到 23/25 小时的"小数天"。
+// 这里把 YYYY-MM-DD 缓存成 UTC 整数天（与 CI 生成 API 的 UTC 运行环境一致）；非标准日期串回退旧算法。
+const _dayNumCache = new Map();          // 日期串 → 天数（日期串在日志里高度重复，缓存命中率极高）
+const _ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+function dayNum(dateStr) {
+    const s = String(dateStr);
+    let v = _dayNumCache.get(s);
+    if (v !== undefined) return v;
+    const m = _ISO_DAY_RE.exec(s);
+    v = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : new Date(s + 'T00:00:00').getTime() / 86400000;
+    _dayNumCache.set(s, v);
+    return v;
+}
 function getTimeWeight(matchDate, snapshotDate) {
-    if (SCORE_TIME_DECAY_ENABLED === false) return 1;   // WTT / 非衰减模式：调用点两参同值、权重恒 1，跳过 Date 构造
-    const mt = new Date(matchDate + 'T00:00:00').getTime(), st = new Date(snapshotDate + 'T00:00:00').getTime(); const dd = (st - mt) / 86400000; if (dd < 0) return 0; return Math.max(DECAY_WEIGHT_FLOOR, Math.pow(2, -dd / DECAY_HALF_LIFE_DAYS)); }
+    if (SCORE_TIME_DECAY_ENABLED === false) return 1;   // WTT / 非衰减模式：调用点两参同值、权重恒 1，跳过日期解析
+    const dd = dayNum(snapshotDate) - dayNum(matchDate); if (dd < 0) return 0; return Math.max(DECAY_WEIGHT_FLOOR, Math.pow(2, -dd / DECAY_HALF_LIFE_DAYS)); }
 
 // ===== 类型刷新·定格衰减：批次索引 =====
 // 对每名球员的每种类型，按日期聚簇（BATCH_GROUP_DAYS 内视为同一批）成批次。
@@ -87,13 +102,14 @@ let playerTypeBatches = null;   // { [player + '\u0000' + type]: [{date, count},
 
 function _batchKey(player, type) { return player + '\u0000' + type; }
 
-function _dayDiffNum(fromDateStr, toDateStr) {
-    return (new Date(toDateStr + 'T00:00:00').getTime() - new Date(fromDateStr + 'T00:00:00').getTime()) / 86400000;
-}
+function _dayDiffNum(fromDateStr, toDateStr) { return dayNum(toDateStr) - dayNum(fromDateStr); }
 
 /**
  * 从（已按日期排序的）全量日志构建 球员×类型 批次索引。
  * 批次按日期升序；同日（或 BATCH_GROUP_DAYS 内）的场次并入同一批。
+ * 每批带数值日期 dateNum（定格权重查找用，避免在热路径上反复解析日期串）。
+ * 调用方要整份日志的索引时优先用 getPlayerTypeBatches(log)（按日志引用缓存）；
+ * 自建"窗口索引"（只含某赛季 / 某日期之前的记录）仍然合法，口径见 getFreezeWeight。
  */
 function buildPlayerTypeBatches(sortedLog) {
     const map = {};
@@ -115,7 +131,7 @@ function buildPlayerTypeBatches(sortedLog) {
             if (last && _dayDiffNum(last.date, date) <= BATCH_GROUP_DAYS) {
                 last.count++;
             } else {
-                merged.push({ date: date, count: 1 });
+                merged.push({ date: date, count: 1, dateNum: dayNum(date) });
             }
         }
         map[key] = merged;
@@ -123,28 +139,51 @@ function buildPlayerTypeBatches(sortedLog) {
     return map;
 }
 
+// ===== 批次索引缓存（按日志数组引用） =====
+// 索引只由记录决定、与快照日无关——"下一批晚于快照日"的情形在 _freezeWeightIn 里按快照日截断，
+// 与"先把日志按 [赛季开始日, 快照日] 截断再建索引"逐位等价。所以整份日志的索引建一次就够：
+// 时间线每个快照、赛季末、实时排名、getScoreMapAsOf 全部共用，不再逐快照 filter + 重建。
+const _typeBatchesCache = new WeakMap();   // 日志数组 → 批次索引（视为只读）
+function getPlayerTypeBatches(log) {
+    let idx = _typeBatchesCache.get(log);
+    if (!idx) { idx = buildPlayerTypeBatches(getSortedScoreLog(log)); _typeBatchesCache.set(log, idx); }
+    return idx;
+}
+
 /**
  * 计算 球员×类型×比赛日 的"定格时间权重"。
  * - noDecay 类型：恒为 1（永久保值）。
- * - 该批存在下一批：定格于下一批出现日，权重不再随时间缩小。
- * - 该批为最后一批：按 snapshotDate 正常衰减。
+ * - 该批存在下一批（且下一批不晚于快照日）：定格于下一批出现日，权重不再随时间缩小。
+ * - 该批为最后一批，或下一批晚于快照日：按 snapshotDate 正常衰减。
  * - 权重下限 DECAY_WEIGHT_FLOOR（默认 0.2）：衰减不会低于该值。
  * - WTT（SCORE_TIME_DECAY_ENABLED=false）：恒为 1。
+ * 索引里找不到该 球员×类型、或比赛日早于首批：退化为普通时间权重（返回 1 是静默的"不衰减"错值）。
  */
 function getFreezeWeight(player, et, matchDate, snapshotDate) {
+    return _freezeWeightIn(playerTypeBatches, player, et, matchDate, snapshotDate);
+}
+/**
+ * 定格权重的计算本体（前置判断也在这里——calcMatchPointsDual / 按球员回放都直接调它，保证口径只有一处）。
+ * batches 显式传入批次索引，不读也不改全局。
+ */
+function _freezeWeightIn(batches, player, et, matchDate, snapshotDate) {
     if (SCORE_TIME_DECAY_ENABLED === false) return 1;            // WTT 关闭衰减
     if (!isFreezeEligible(et)) return 1;                          // 保值类型
-    if (!FREEZE_ON_REPEAT || !playerTypeBatches) return getTimeWeight(matchDate, snapshotDate);
-    const batches = playerTypeBatches[_batchKey(player, et)];
-    if (!batches || !batches.length) return 1;
-    // 找到包含 matchDate 的那一批
-    let idx = -1;
-    for (let i = 0; i < batches.length; i++) {
-        if (Number(batches[i].date.replace(/-/g, '')) >= Number(matchDate.replace(/-/g, ''))) { idx = i; break; }
+    if (!FREEZE_ON_REPEAT || !batches) return getTimeWeight(matchDate, snapshotDate);
+    const list = batches[_batchKey(player, et)];
+    if (!list || !list.length) return getTimeWeight(matchDate, snapshotDate);
+    const mNum = dayNum(matchDate), sNum = dayNum(snapshotDate);
+    const num = b => (b.dateNum != null) ? b.dateNum : (b.dateNum = dayNum(b.date));
+    // 找到包含 matchDate 的那一批（首个 date >= matchDate），二分查找
+    let lo = 0, hi = list.length - 1, idx = -1;
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (num(list[mid]) >= mNum) { idx = mid; hi = mid - 1; } else lo = mid + 1;
     }
-    if (idx === -1) return 1;
-    const freezeDate = batches[idx + 1] ? batches[idx + 1].date : snapshotDate;
-    return Math.max(DECAY_WEIGHT_FLOOR, Math.pow(2, -_dayDiffNum(batches[idx].date, freezeDate) / DECAY_HALF_LIFE_DAYS));
+    if (idx < 0) return getTimeWeight(matchDate, snapshotDate);
+    const nxt = list[idx + 1];
+    const freezeNum = (nxt && num(nxt) <= sNum) ? nxt.dateNum : sNum;   // 下一批晚于快照日 ⇒ 仍按快照日衰减
+    return Math.max(DECAY_WEIGHT_FLOOR, Math.pow(2, -(freezeNum - list[idx].dateNum) / DECAY_HALF_LIFE_DAYS));
 }
 
 function calcMatchPoints(winner, loser, eventType, matchDate, snapshotDate, currentScores, matchFormat) {
@@ -187,6 +226,10 @@ function calcRawPoints(winner, loser, eventType, currentScores, matchFormat, rec
  * 非平局记录保持原语义（wGain/lLoss 均为正幅值，调用方 w +wGain / l −lLoss）。
  */
 function calcMatchPointsDual(winner, loser, eventType, matchDate, snapshotDate, currentScores, matchFormat, record) {
+    return calcMatchPointsDualIn(playerTypeBatches, winner, loser, eventType, matchDate, snapshotDate, currentScores, matchFormat, record);
+}
+/** calcMatchPointsDual 的显式索引版：定格权重从传入的批次索引取，不读也不改全局 playerTypeBatches（只读回放路径用）。 */
+function calcMatchPointsDualIn(batches, winner, loser, eventType, matchDate, snapshotDate, currentScores, matchFormat, record) {
     if (SCORE_TIME_DECAY_ENABLED === false) {
         const wg = calcMatchPoints(winner, loser, eventType, matchDate, snapshotDate, currentScores, matchFormat);
         if (isDrawRecord(record)) {
@@ -198,13 +241,13 @@ function calcMatchPointsDual(winner, loser, eventType, matchDate, snapshotDate, 
     const raw = calcRawPoints(winner, loser, eventType, currentScores, matchFormat, record);
     if (isDrawRecord(record)) {
         // 带符号净额：双方各 +0.1×raw×各自权重；lLoss 返回负者位净额的相反数（≤0）
-        const wNet = 0.5 * raw * (1 - LOSER_POINT_MULTIPLIER) * getFreezeWeight(winner, eventType, matchDate, snapshotDate);
-        const lNet = 0.5 * raw * (1 - LOSER_POINT_MULTIPLIER) * getFreezeWeight(loser, eventType, matchDate, snapshotDate);
+        const wNet = 0.5 * raw * (1 - LOSER_POINT_MULTIPLIER) * _freezeWeightIn(batches, winner, eventType, matchDate, snapshotDate);
+        const lNet = 0.5 * raw * (1 - LOSER_POINT_MULTIPLIER) * _freezeWeightIn(batches, loser, eventType, matchDate, snapshotDate);
         return { wGain: wNet, lLoss: -lNet };
     }
     return {
-        wGain: raw * getFreezeWeight(winner, eventType, matchDate, snapshotDate),
-        lLoss: raw * LOSER_POINT_MULTIPLIER * getFreezeWeight(loser, eventType, matchDate, snapshotDate)
+        wGain: raw * _freezeWeightIn(batches, winner, eventType, matchDate, snapshotDate),
+        lLoss: raw * LOSER_POINT_MULTIPLIER * _freezeWeightIn(batches, loser, eventType, matchDate, snapshotDate)
     };
 }
 
@@ -216,18 +259,41 @@ function calcMatchPointsDual(winner, loser, eventType, matchDate, snapshotDate, 
 // 状态分解：每名球员 = 已定格部分(frozen) + 每种类型正在衰减的尾部(tail:{raw, date})；
 // 「按比赛日评估」与「按快照日评估」共用同一套状态，只是尾部衰减到不同的基准日。
 // 定格条件与 getFreezeWeight 完全一致：非末批定格于下一批出现日、末批衰减到基准日、权重下限同一常量。
-let _rawPointsTableCache = null;    // { log, initial, t, floor, data: Map<record, {raw, base, gap}> }
+// 缓存按日志数组引用分槽（单打 / 全量 / 双打 / WTT 上下文各一份，切换上下文不再互相挤占重算），
+// 键含全部输入：起始分、赛事系数表、赛季表、半衰期、权重下限——任一变化即重建。
+// ===== 缓存键里的「初始分」 =====
+// 各缓存按初始分的对象引用判断是否失效。WTT 每次进入数据上下文都会新建一个内容相同的 initialScoresData
+// （flat1300 模式下其中的 initialScores 还是一个新的空对象），双打上下文也是每次新建外壳——
+// 按外壳引用比较会让缓存每次都失效、把整条赛季继承链重算一遍（WTT 球员页战绩台账曾因此慢了 60%）。
+// 所以统一按内层 initialScores 的引用比较，空表共用一个哨兵对象。
+const _EMPTY_INITIAL_KEY = {};
+function _initialKey() {
+    const init = initialScoresData && initialScoresData.initialScores;
+    if (!init || typeof init !== 'object') return _EMPTY_INITIAL_KEY;
+    for (const _ in init) return init;   // 非空：按引用
+    return _EMPTY_INITIAL_KEY;
+}
+const _rawPointsTableCache = new WeakMap();   // 日志数组 → { initial, coeff, seasons, t, floor, data: Map<record, {raw, base, gap}> }
 let _rawTableBuilding = false;      // 构建中禁止查表（防止 继承链/replay 递归进来）
 let _buildStartScratch = null;      // 建表期间的赛季起始分暂存（见 getSeasonStartScores）：只供建表自用，不进 _seasonStartCache
+function _rawTableSlotValid(slot) {
+    return !!slot && slot.initial === _initialKey() && slot.coeff === eventCoefficients && slot.seasons === seasonsData &&
+        slot.t === DECAY_HALF_LIFE_DAYS && slot.floor === DECAY_WEIGHT_FLOOR;
+}
 /**
  * 构建（并缓存）「比赛记录 → 比赛当日口径产生分」表。
- * 缓存随 scoreLogData 引用与 起始分/半衰期/下限 变化失效，与引擎其它缓存同一约定。
+ * 缓存随 scoreLogData 引用与 起始分/系数/赛季/半衰期/下限 变化失效，与引擎其它缓存同一约定。
  */
 function buildRawPointsTable() {
-    if (_rawPointsTableCache && _rawPointsTableCache.log === scoreLogData && _rawPointsTableCache.initial === initialScoresData &&
-        _rawPointsTableCache.t === DECAY_HALF_LIFE_DAYS && _rawPointsTableCache.floor === DECAY_WEIGHT_FLOOR) return _rawPointsTableCache.data;
+    const log = scoreLogData;
+    const slot = (log && typeof log === 'object') ? _rawPointsTableCache.get(log) : null;
+    if (_rawTableSlotValid(slot)) return slot.data;
     const data = new Map();
-    if (!scoreLogData || !scoreLogData.length || !seasonsData || !seasonsData.length) { _rawPointsTableCache = { log: scoreLogData, initial: initialScoresData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, data }; return data; }
+    const commit = () => {
+        if (log && typeof log === 'object') _rawPointsTableCache.set(log, { initial: _initialKey(), coeff: eventCoefficients, seasons: seasonsData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, data });
+        return data;
+    };
+    if (!scoreLogData || !scoreLogData.length || !seasonsData || !seasonsData.length) return commit();
     _rawTableBuilding = true;
     const _savedBatches = playerTypeBatches;   // 构建过程会走赛季继承链，可能重算批次索引；不得改变调用方的批次口径
     const _savedScratch = _buildStartScratch;
@@ -278,8 +344,7 @@ function buildRawPointsTable() {
             }
         }
     } finally { _rawTableBuilding = false; playerTypeBatches = _savedBatches; _buildStartScratch = _savedScratch; }
-    _rawPointsTableCache = { log: scoreLogData, initial: initialScoresData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, data };
-    return data;
+    return commit();
 }
 /** 取某场比赛「比赛当日口径」的产生分；表里没有（双打、WTT、外部构造的比赛）→ null（回退旧算法）。 */
 function getRecordRawPoints(record) {
@@ -301,12 +366,12 @@ function getRecordBaseScoreInfo(record) {
 // （frozen 部分 + 各类型尾批衰减到该日）。单打/加分记录推进状态机；双打记录不推进单打
 // 状态、仅捕获双方四名成员的当asis（强敌判定看对方成员任一 ≥ 阈值，见 capability-radar.js）。
 // 必须在单打 withScoreContext 内调用（getSeasonStartScores 读全局 scoreLogData）。
-let _preMatchBasisCache = null;   // { singles, doubles, initial, t, floor, data: Map<record, {wPre,lPre}|{members}> }
+const _preMatchBasisCache = new WeakMap();   // 单打日志数组 → { doubles, initial, coeff, seasons, t, floor, data: Map<record, {wPre,lPre}|{members}> }
 function buildPreMatchBasisTable(singlesLog, doublesLog) {
-    if (_preMatchBasisCache && _preMatchBasisCache.singles === singlesLog && _preMatchBasisCache.doubles === doublesLog &&
-        _preMatchBasisCache.initial === initialScoresData && _preMatchBasisCache.t === DECAY_HALF_LIFE_DAYS && _preMatchBasisCache.floor === DECAY_WEIGHT_FLOOR) return _preMatchBasisCache.data;
+    const slot = _preMatchBasisCache.get(singlesLog);
+    if (slot && slot.doubles === doublesLog && slot.initial === _initialKey() && slot.coeff === eventCoefficients && slot.seasons === seasonsData &&
+        slot.t === DECAY_HALF_LIFE_DAYS && slot.floor === DECAY_WEIGHT_FLOOR) return slot.data;
     const data = new Map();
-    _preMatchBasisCache = { singles: singlesLog, doubles: doublesLog, initial: initialScoresData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, data };
     if (!singlesLog || !singlesLog.length || !seasonsData || !seasonsData.length) return data;
     const _savedBatches = playerTypeBatches;   // 继承链会重算批次索引；不得改变调用方口径（同 buildRawPointsTable）
     try {
@@ -363,6 +428,8 @@ function buildPreMatchBasisTable(singlesLog, doublesLog) {
             }
         }
     } finally { playerTypeBatches = _savedBatches; }
+    // 建成后才入缓存：中途抛异常不会留下半张表被后续调用当成完整结果
+    _preMatchBasisCache.set(singlesLog, { doubles: doublesLog, initial: _initialKey(), coeff: eventCoefficients, seasons: seasonsData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, data });
     return data;
 }
 
@@ -496,11 +563,13 @@ function isRankingRowHidden(name, dateStr) {
 // （球员索引、实时排名、赛季链、occurrence map、个人统计……），这里按引用缓存排序副本。
 // 数据重载（引用变化）自动失效；名字归一化只改名字字段、不影响日期序，仍可复用。
 // 返回的数组是共享副本，调用方只读；需要改动时自行 slice()。
-let _sortedLogCache = null;   // { src: 原数组引用, sorted: 排序副本 }
+// 多槽（WeakMap 按数组引用）：单打 / 全量 / 双打上下文、以及各列表页自建的排序副本互不挤占。
+const _sortedLogCache = new WeakMap();   // 原数组引用 → 排序副本
+const _byLogDate = (a, b) => String(a['日期'] || '').localeCompare(String(b['日期'] || ''));
 function getSortedScoreLog(scoreLog) {
-    if (_sortedLogCache && _sortedLogCache.src === scoreLog) return _sortedLogCache.sorted;
-    const sorted = [...scoreLog].sort((a, b) => String(a['日期'] || '').localeCompare(String(b['日期'] || '')));
-    _sortedLogCache = { src: scoreLog, sorted };
+    if (!scoreLog || typeof scoreLog !== 'object') return [...scoreLog].sort(_byLogDate);
+    let sorted = _sortedLogCache.get(scoreLog);
+    if (!sorted) { sorted = [...scoreLog].sort(_byLogDate); _sortedLogCache.set(scoreLog, sorted); }
     return sorted;
 }
 
@@ -581,28 +650,24 @@ function getPlayerFirstAppearanceDate(scoreLog) {
     return firstDate;
 }
 
-// 俱乐部数据的首次参赛日期缓存
-let _clubFirstAppearanceCache = null;
-function getClubFirstAppearanceDate() {
-    if (_clubFirstAppearanceCache) return _clubFirstAppearanceCache;
-    _clubFirstAppearanceCache = getPlayerFirstAppearanceDate(scoreLogData || []);
-    return _clubFirstAppearanceCache;
+// 首次参赛日期缓存（按日志数组引用分槽：俱乐部全量 / 单打 / WTT 各一份，切换数据上下文不再串用）
+let _firstAppearanceCache = new WeakMap();   // 日志数组 → { playerName: 'YYYY-MM-DD' }
+function _firstAppearanceFor(log) {
+    if (!log || typeof log !== 'object') return getPlayerFirstAppearanceDate(log || []);
+    let m = _firstAppearanceCache.get(log);
+    if (!m) { m = getPlayerFirstAppearanceDate(log); _firstAppearanceCache.set(log, m); }
+    return m;
 }
+function getClubFirstAppearanceDate() { return _firstAppearanceFor(scoreLogData); }
 
 // WTT 数据的首次参赛日期缓存
-let _wttFirstAppearanceCache = null;
 function getWttFirstAppearanceDate() {
-    if (_wttFirstAppearanceCache) return _wttFirstAppearanceCache;
-    _wttFirstAppearanceCache = getPlayerFirstAppearanceDate(
-        (typeof wttScoreLogData !== 'undefined' && wttScoreLogData) ? wttScoreLogData : []
-    );
-    return _wttFirstAppearanceCache;
+    return _firstAppearanceFor((typeof wttScoreLogData !== 'undefined' && wttScoreLogData) ? wttScoreLogData : []);
 }
 
 // 清除首次参赛日期缓存（数据重新加载时调用）
 function clearFirstAppearanceCache() {
-    _clubFirstAppearanceCache = null;
-    _wttFirstAppearanceCache = null;
+    _firstAppearanceCache = new WeakMap();
 }
 
 /**
@@ -611,18 +676,20 @@ function clearFirstAppearanceCache() {
  */
 function calculateAllRankingsWithSeasons(scoreLog, initialScores, seasons) {
     const { sortedLog, playerMatches } = buildPlayerMatchIndex(scoreLog);
-    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = buildPlayerTypeBatches(sortedLog);
+    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = getPlayerTypeBatches(scoreLog);
     const allRankings = [];
     let seasonStartScores = { ...initialScores };
     let currentScores = { ...initialScores };
+    let endScores = null;   // 上一赛季的期末积分：衰减模式下季末已算过，下一季继承时直接复用（不再整季重放一遍）
 
     seasons.forEach((season, seasonIndex) => {
         // 赛季继承逻辑
         if (seasonIndex > 0) {
-            currentScores = computeInheritedScores(sortedLog, seasonStartScores, seasons[seasonIndex - 1], initialScores);
+            currentScores = computeInheritedScores(sortedLog, seasonStartScores, seasons[seasonIndex - 1], initialScores, endScores);
             seasonStartScores = { ...currentScores };
             _cacheSeasonStartScores(seasonIndex, currentScores, scoreLog, initialScores, seasons);
         }
+        endScores = null;
 
         // 赛季初排名
         allRankings.push(buildSeasonInitialNode(currentScores, season));
@@ -641,10 +708,10 @@ function calculateAllRankingsWithSeasons(scoreLog, initialScores, seasons) {
             });
         });
 
-        // 赛季末积分（仅衰减模式保留：其结果会被下一轮 computeInheritedScores 重算覆盖，
-        // 但调用顺带重建了 playerTypeBatches；WTT 非衰减模式下是纯死功，跳过）
+        // 赛季末积分（仅衰减模式保留；结果供下一轮 computeInheritedScores 复用。
+        // WTT 非衰减模式下是纯死功，跳过——继承时按需计算）
         if (SCORE_TIME_DECAY_ENABLED !== false) {
-            currentScores = calculateEndScores(sortedLog, currentScores, season.startDate, season.endDate);
+            endScores = calculateEndScores(sortedLog, currentScores, season.startDate, season.endDate);
         }
     });
     return allRankings;
@@ -658,10 +725,11 @@ function calculateAllRankingsWithSeasons(scoreLog, initialScores, seasons) {
 async function calculateAllRankingsWithSeasonsAsync(scoreLog, initialScores, seasons, onProgress, chunkSize) {
     chunkSize = chunkSize || 3;
     const { sortedLog, playerMatches } = buildPlayerMatchIndex(scoreLog);
-    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = buildPlayerTypeBatches(sortedLog);
+    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = getPlayerTypeBatches(scoreLog);
     const allRankings = [];
     let seasonStartScores = { ...initialScores };
     let currentScores = { ...initialScores };
+    let endScores = null;   // 上一赛季的期末积分（同同步版：季末算过就留给下一季继承复用）
 
     // 计算总快照数用于进度
     let totalSnapshots = seasons.length;  // 赛季初节点
@@ -673,10 +741,11 @@ async function calculateAllRankingsWithSeasonsAsync(scoreLog, initialScores, sea
 
         // 赛季继承逻辑
         if (seasonIndex > 0) {
-            currentScores = computeInheritedScores(sortedLog, seasonStartScores, seasons[seasonIndex - 1], initialScores);
+            currentScores = computeInheritedScores(sortedLog, seasonStartScores, seasons[seasonIndex - 1], initialScores, endScores);
             seasonStartScores = { ...currentScores };
             _cacheSeasonStartScores(seasonIndex, currentScores, scoreLog, initialScores, seasons);
         }
+        endScores = null;
 
         // 赛季初排名
         allRankings.push(buildSeasonInitialNode(currentScores, season));
@@ -716,10 +785,9 @@ async function calculateAllRankingsWithSeasonsAsync(scoreLog, initialScores, sea
 
         // 🔥 赛季末计算前先 yield，避免长时间冻结
         await new Promise(r => setTimeout(r, 0));
-        // 赛季末积分（仅衰减模式保留：其结果会被下一轮 computeInheritedScores 重算覆盖，
-        // 但调用顺带重建了 playerTypeBatches；WTT 非衰减模式下是纯死功，跳过）
+        // 赛季末积分（仅衰减模式：结果供下一季继承复用；WTT 非衰减模式下是纯死功，跳过）
         if (SCORE_TIME_DECAY_ENABLED !== false) {
-            currentScores = calculateEndScores(sortedLog, currentScores, season.startDate, season.endDate);
+            endScores = calculateEndScores(sortedLog, currentScores, season.startDate, season.endDate);
         }
 
         // 🔥 赛季间 yield
@@ -796,11 +864,10 @@ async function replaySnapshotsIncrementalAsync(sortedLog, playerMatches, startSc
 }
 
 function calculateEndScores(sl, ss, sst, sen) {
-    // 批次索引按"赛季内 [sst, sen]"构建，实现每赛季清零
-    // （WTT 非衰减模式：getFreezeWeight 恒返回 1，批次索引不被消费，跳过构建）
-    if (SCORE_TIME_DECAY_ENABLED !== false) {
-        playerTypeBatches = buildPlayerTypeBatches(sl.filter(r => r['日期'] >= sst && r['日期'] <= sen));
-    }
+    // 批次索引：整份日志建一次并缓存。"每赛季清零"由快照日 = sen 的截断保证——赛季 [sst, sen] 内的记录，
+    // 下一批若晚于 sen 则仍按 sen 衰减，与原先"按赛季窗口重建索引"逐位等价（见 _freezeWeightIn）。
+    // （WTT 非衰减模式：getFreezeWeight 恒返回 1，批次索引不被消费，跳过）
+    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = getPlayerTypeBatches(sl);
     const sc = { ...ss };
     sl.forEach(r => {
         if (r['日期'] < sst || r['日期'] > sen) return;
@@ -827,8 +894,9 @@ function calculateEndScores(sl, ss, sst, sen) {
 // ============ 同步/异步两套管线共用的计算段（提取自原先逐行克隆的重复块） ============
 
 // 赛季继承：50% 继承规则（赛季初积分 + (赛季末 - 赛季初) * 0.5），并补齐 initialScores 中未参赛球员
-function computeInheritedScores(sortedLog, seasonStartScores, prevSeason, initialScores) {
-    const pes = calculateEndScores(sortedLog, seasonStartScores, prevSeason.startDate, prevSeason.endDate);
+// prevEndScores 可选：上一赛季的期末积分（时间线季末已算过时传入，省掉一次整季重放）
+function computeInheritedScores(sortedLog, seasonStartScores, prevSeason, initialScores, prevEndScores) {
+    const pes = prevEndScores || calculateEndScores(sortedLog, seasonStartScores, prevSeason.startDate, prevSeason.endDate);
     const is2 = {};
     // 🔧 遍历所有在上一赛季有过比赛的球员（而不仅是 seasonStartScores），
     // 确保 flat1300 模式下新球员也能被正确继承
@@ -885,14 +953,12 @@ function buildRankedSnapshotRows(scoreMap, isActiveName, playerMatches, startDat
 }
 
 // 把 [赛季开始日, 快照日 sd] 窗口重放到积分表并生成排名行
-// （含按窗口重建批次索引：实现每赛季清零 + 时间截断定格；
-//   WTT 非衰减模式下 getFreezeWeight/getFormatMultiplier 恒返回 1，批次索引不被消费）
+// （批次索引用整份日志的缓存索引："每赛季清零 + 时间截断定格"由 _freezeWeightIn 按快照日截断实现，
+//   与原先逐快照 filter + 重建索引逐位等价；WTT 非衰减模式下 getFreezeWeight/getFormatMultiplier 恒返回 1）
 function replaySeasonWindowToSnapshot(sortedLog, startScores, season, sd, playerMatches) {
     const sc = { ...startScores };
-    if (SCORE_TIME_DECAY_ENABLED !== false) {
-        const windowLog = sortedLog.filter(r => r['日期'] >= season.startDate && r['日期'] <= sd);
-        playerTypeBatches = buildPlayerTypeBatches(windowLog);
-    }
+    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = getPlayerTypeBatches(sortedLog);
+    const sap = new Set();   // 窗口内出现过的球员（= getActivePlayers(sortedLog, season.startDate, sd)），回放时顺带收集
     sortedLog.forEach(r => {
         if (r['日期'] < season.startDate || r['日期'] > sd) return;
         if (isMatchRecord(r)) {
@@ -902,46 +968,197 @@ function replaySeasonWindowToSnapshot(sortedLog, startScores, season, sd, player
             const { wGain, lLoss } = calcMatchPointsDual(w, l, r['类型'], r['日期'], SCORE_TIME_DECAY_ENABLED ? sd : r['日期'], sc, r['赛制'], r);
             sc[w] = Math.max(SCORE_FLOOR, sc[w] + wGain);
             sc[l] = Math.max(SCORE_FLOOR, sc[l] - lLoss);
+            sap.add(w); sap.add(l);
         } else if (isBonusRecord(r)) {
             const t = r['对象'];
             const b = parseFloat(r['分数']) || 0;
             if (!sc[t]) sc[t] = DEFAULT_INITIAL_SCORE;
             sc[t] = Math.max(SCORE_FLOOR, sc[t] + b);
+            sap.add(t);
         }
     });
-    const sap = getActivePlayers(sortedLog, season.startDate, sd);
     return buildRankedSnapshotRows(sc, n => sap.has(n) || isProfileActivePlayer(n), playerMatches, season.startDate, sd);
+}
+
+// 日期 → 赛季下标（含越界回退：早于首季归首季、晚于末季归末季）。各回放入口共用同一归属规则。
+function seasonIndexForDate(dateStr) {
+    let si = seasonsData.findIndex(s => dateStr >= s.startDate && dateStr <= s.endDate);
+    if (si < 0) si = dateStr > seasonsData[seasonsData.length - 1].endDate ? seasonsData.length - 1 : 0;
+    return si;
 }
 
 // 时点分数表：把 [赛季开始日, dateStr] 窗口重放到积分表并返回（不生成排名行）。
 // 供双打组合初始分使用：在单打上下文中调用（读全局 scoreLogData / seasonsData / initialScoresData）。
-// 会改写 playerTypeBatches——引擎各入口每轮都会重建该索引，调用方无需恢复。
+// 会改写 playerTypeBatches（换成该日志的缓存索引）——调用方无需恢复。
 function getScoreMapAsOf(dateStr) {
     if (!seasonsData || !seasonsData.length) return {};
-    let si = seasonsData.findIndex(s => dateStr >= s.startDate && dateStr <= s.endDate);
-    if (si < 0) si = dateStr > seasonsData[seasonsData.length - 1].endDate ? seasonsData.length - 1 : 0;
+    return replayWindowAsOf(dateStr);
+}
+// getScoreMapAsOf 的回放本体。onRecord 可选：每条窗口内记录结算前回调
+// onRecord(record, 结算前积分表, 比赛的 calcMatchPointsDual 结果或 null, 加分记录的分数)。
+function replayWindowAsOf(dateStr, onRecord) {
+    const si = seasonIndexForDate(dateStr);
     const season = seasonsData[si];
     const sc = { ...getSeasonStartScores(si) };
     const sortedLog = getSortedScoreLog(scoreLogData);
-    if (SCORE_TIME_DECAY_ENABLED !== false) {
-        playerTypeBatches = buildPlayerTypeBatches(sortedLog.filter(r => r['日期'] >= season.startDate && r['日期'] <= dateStr));
-    }
+    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = getPlayerTypeBatches(scoreLogData);
     sortedLog.forEach(r => {
         if (r['日期'] < season.startDate || r['日期'] > dateStr) return;
         if (isMatchRecord(r)) {
             const w = r['胜者'], l = r['负者'];
             if (!sc[w]) sc[w] = DEFAULT_INITIAL_SCORE;
             if (!sc[l]) sc[l] = DEFAULT_INITIAL_SCORE;
-            const { wGain, lLoss } = calcMatchPointsDual(w, l, r['类型'], r['日期'], SCORE_TIME_DECAY_ENABLED ? dateStr : r['日期'], sc, r['赛制'], r);
-            sc[w] = Math.max(SCORE_FLOOR, sc[w] + wGain);
-            sc[l] = Math.max(SCORE_FLOOR, sc[l] - lLoss);
+            const dual = calcMatchPointsDual(w, l, r['类型'], r['日期'], SCORE_TIME_DECAY_ENABLED ? dateStr : r['日期'], sc, r['赛制'], r);
+            if (onRecord) onRecord(r, sc, dual, null);
+            sc[w] = Math.max(SCORE_FLOOR, sc[w] + dual.wGain);
+            sc[l] = Math.max(SCORE_FLOOR, sc[l] - dual.lLoss);
         } else if (isBonusRecord(r)) {
             const t = r['对象'], b = parseFloat(r['分数']) || 0;
             if (!sc[t]) sc[t] = DEFAULT_INITIAL_SCORE;
+            if (onRecord) onRecord(r, sc, null, b);
             sc[t] = Math.max(SCORE_FLOOR, sc[t] + b);
         }
     });
     return sc;
+}
+
+// ===== 按球员回放（只读） =====
+// 产生分查表（比赛当日口径）之后，单打积分只取决于球员自己的记录：产生分不再依赖回放中的跑动分差。
+// 所以只回放本人的记录 + 逐步地板钳制，结果就与整表回放（replaySeasonWindowToSnapshot / getScoreMapAsOf）
+// 逐位相等，代价从 O(记录数) 降到 O(本人记录数)。遇到不在产生分表里的记录（赛季外等）自动退回整表回放。
+// 不改写全局 playerTypeBatches。
+const _playerRecordsCache = new WeakMap();   // 排序日志 → { 球员名: [本人的单打比赛 / 加分记录，按日志顺序] }
+function getPlayerRecords(sortedLog) {
+    let idx = _playerRecordsCache.get(sortedLog);
+    if (idx) return idx;
+    idx = Object.create(null);
+    const push = (name, r) => { (idx[name] || (idx[name] = [])).push(r); };
+    for (const r of sortedLog) {
+        if (isMatchRecord(r)) {
+            if (isDoublesRecord(r)) continue;      // 组合串不是单打球员（双打走独立口径）
+            push(r['胜者'], r); push(r['负者'], r);
+        } else if (isBonusRecord(r)) {
+            push(r['对象'], r);
+        }
+    }
+    _playerRecordsCache.set(sortedLog, idx);
+    return idx;
+}
+// 有「赛季之外」比赛记录的球员（这些记录不在产生分表里）：他们的积分只能整表回放。
+// 产生分表固定 ⇒ 这是每名球员的常量，按日志缓存，正常数据（全部记录都在赛季内）下集合为空。
+const _fullReplayPlayersCache = new WeakMap();   // 排序日志 → { table, set: Set<球员名> }
+function _fullReplayPlayers(sortedLog, table) {
+    let slot = _fullReplayPlayersCache.get(sortedLog);
+    if (!slot || slot.table !== table) {
+        const set = new Set();
+        const idx = getPlayerRecords(sortedLog);
+        for (const name in idx) {
+            if (idx[name].some(r => isMatchRecord(r) && !table.get(r))) set.add(name);
+        }
+        slot = { table: table, set: set };
+        _fullReplayPlayersCache.set(sortedLog, slot);
+    }
+    return slot.set;
+}
+/**
+ * 某名球员在 dateStr 当天收盘（含当日全部记录）的积分，口径同引擎快照回放（逐位相等）。
+ * 在当前数据上下文（scoreLogData / seasonsData）内计算；WTT 非衰减模式退回整表回放。
+ * onDelta 可选：对窗口内本人每条记录回调 onDelta(record, 净变动, 类型键)——净变动 = 回放中实际落账的
+ * 变动（带符号，已含地板钳制），加分记录的类型键为 '__bonus'（逐日曲线的"按类型分解"用）。
+ * @returns 球员既无记录又不在该季起始分表里时为 undefined
+ */
+function getPlayerScoreAsOf(playerName, dateStr, onDelta) {
+    if (!playerName || !dateStr || !seasonsData || !seasonsData.length) return undefined;
+    if (SCORE_TIME_DECAY_ENABLED === false) return getScoreMapAsOf(dateStr)[playerName];   // 非衰减模式产生分依赖双方跑动分差
+    const sortedLog = getSortedScoreLog(scoreLogData);
+    const si = seasonIndexForDate(dateStr);
+    const season = seasonsData[si];
+    const start = getSeasonStartScores(si);
+    const has = Object.prototype.hasOwnProperty.call(start, playerName) && typeof start[playerName] === 'number';
+    const own = getPlayerRecords(sortedLog)[playerName];
+    if (!own) return has ? start[playerName] : undefined;
+    const table = buildRawPointsTable();
+    // 本人含赛季外记录：产生分依赖双方跑动分差，只能整表回放（必须先判定，否则前面的记录会被重复计入）
+    if (_fullReplayPlayers(sortedLog, table).has(playerName)) return replayWindowTracking(playerName, dateStr, onDelta);
+    let v = has ? start[playerName] : DEFAULT_INITIAL_SCORE;
+    const batches = getPlayerTypeBatches(sortedLog);
+    for (const r of own) {
+        const d = r['日期'];
+        if (d > dateStr) break;                 // 本人记录按日志（日期升序）排列
+        if (d < season.startDate) continue;     // 赛季开始前的记录不进本季
+        if (isMatchRecord(r)) {
+            const mine = (r['胜者'] === playerName);
+            const { wGain, lLoss } = calcMatchPointsDualIn(batches, r['胜者'], r['负者'], r['类型'], d, dateStr, start, r['赛制'], r);
+            const delta = mine ? wGain : -lLoss;
+            const nv = Math.max(SCORE_FLOOR, v + delta);
+            if (onDelta) onDelta(r, nv - v, r['类型']);   // 实际落账的净变动（触底钳制时与名义变动不同）
+            v = nv;
+        } else {
+            const b = parseFloat(r['分数']) || 0;
+            const nv = Math.max(SCORE_FLOOR, v + b);
+            if (onDelta) onDelta(r, nv - v, '__bonus');
+            v = nv;
+        }
+    }
+    return v;
+}
+// getPlayerScoreAsOf 的整表回放形态：同 replayWindowAsOf，另把本人每条记录的实际落账净变动回调出去
+function replayWindowTracking(playerName, dateStr, onDelta) {
+    const sc = replayWindowAsOf(dateStr, onDelta ? (r, pre, dual, bonus) => {
+        const isMatch = (dual !== null);
+        const target = isMatch ? (r['胜者'] === playerName ? playerName : r['负者']) : r['对象'];
+        if (target !== playerName) return;
+        const before = pre[playerName];
+        const d = isMatch ? ((r['胜者'] === playerName) ? dual.wGain : -dual.lLoss) : bonus;
+        onDelta(r, Math.max(SCORE_FLOOR, before + d) - before, isMatch ? r['类型'] : '__bonus');
+    } : null);
+    return sc[playerName];
+}
+
+// ===== 「实时口径」台账回放 =====
+// 快照日统一取 asOfDate（缺省今天）：每条记录的变动 = 产生分 × 按赛季窗口批次索引算出的定格/衰减权重
+// （赛季内的"下一批"才算定格点，跨赛季的不算）。逐赛季重放（赛季起始分 → 该季窗口内的全部单打记录），
+// 对每条单打比赛记录回调 onRecord(record, scores, dual, raw)、对加分记录回调 onRecord(record, scores, null, 分数)：
+// scores 是该条记录结算前的积分表，dual = calcMatchPointsDual 结果（{wGain, lLoss}）。
+// 球员页战绩表（player-page.js）与 对比页交锋表（data-viz.js）共用，保证两处同口径。
+// 不改写调用方的 playerTypeBatches（try/finally 恢复）。
+function replayRealtimeLedgerRecords(asOfDate, onRecord) {
+    if (!seasonsData || !seasonsData.length) return;
+    const asOf = asOfDate || getTodayStr();
+    const sortedLog = getSortedScoreLog(scoreLogData);
+    const prevBatches = playerTypeBatches;
+    try {
+        for (let si = 0; si < seasonsData.length; si++) {
+            const season = seasonsData[si];
+            // getSeasonStartScores 冷启动会走继承链并改写 playerTypeBatches，所以批次索引必须在它之后建
+            const scores = Object.assign({}, getSeasonStartScores(si));
+            const windowLog = [];
+            for (const r of sortedLog) {
+                if (r['日期'] < season.startDate) continue;
+                if (r['日期'] > season.endDate) break;
+                windowLog.push(r);
+            }
+            playerTypeBatches = buildPlayerTypeBatches(windowLog);
+            for (const r of windowLog) {
+                if (isMatchRecord(r)) {
+                    if (isDoublesRecord(r)) continue;      // 双打走独立口径（组合为实体），不进单打台账
+                    const w = r['胜者'], l = r['负者'];
+                    if (!scores[w]) scores[w] = DEFAULT_INITIAL_SCORE;
+                    if (!scores[l]) scores[l] = DEFAULT_INITIAL_SCORE;
+                    const dual = calcMatchPointsDual(w, l, r['类型'], r['日期'], asOf, scores, r['赛制'], r);
+                    const raw = calcRawPoints(w, l, r['类型'], scores, r['赛制'], r);
+                    onRecord(r, scores, dual, raw);
+                    scores[w] = Math.max(SCORE_FLOOR, scores[w] + dual.wGain);
+                    scores[l] = Math.max(SCORE_FLOOR, scores[l] - dual.lLoss);
+                } else if (isBonusRecord(r)) {
+                    const t = r['对象'], b = parseFloat(r['分数']) || 0;
+                    if (!scores[t]) scores[t] = DEFAULT_INITIAL_SCORE;
+                    onRecord(r, scores, null, b);
+                    scores[t] = Math.max(SCORE_FLOOR, scores[t] + b);
+                }
+            }
+        }
+    } finally { playerTypeBatches = prevBatches; }
 }
 
 // 无衰减全额积分表（六维战力雷达⑤定格保值率用）：同一批比赛按时间权重 = 1.0 重放。
@@ -951,8 +1168,7 @@ function getScoreMapAsOf(dateStr) {
 // 必须在单打 withScoreContext 内调用（读全局 scoreLogData / initialScoresData / seasonsData）。
 function computeNoDecayScoreMapAsOf(asOfDate) {
     if (!scoreLogData || !scoreLogData.length || !seasonsData || !seasonsData.length) return {};
-    let si = seasonsData.findIndex(s => asOfDate >= s.startDate && asOfDate <= s.endDate);
-    if (si < 0) si = asOfDate > seasonsData[seasonsData.length - 1].endDate ? seasonsData.length - 1 : 0;
+    const si = seasonIndexForDate(asOfDate);
     const sorted = getSortedScoreLog(scoreLogData);
     const init = (initialScoresData && initialScoresData.initialScores) || {};
     let sc = { ...init };
@@ -1053,7 +1269,17 @@ function getSeasonForDate(snapshotDate) {
 
 // 获取某赛季的初始积分（考虑继承）
 // 结果按 seasonIndex 缓存（每次切换数据源时自动失效，见下方 key 设计）
-let _seasonStartCache = null;   // { log: scoreLogData, map: Map<seasonIndex, scores> }
+// 结果按 seasonIndex 缓存。缓存按日志数组引用分槽（单打 / 全量 / 双打 / WTT 上下文各一份，
+// 切换上下文不再互相挤占重算），槽内记录 起始分 / 赛季表 / 半衰期 / 下限，任一变化即视为失效。
+const _seasonStartCache = new WeakMap();   // 日志数组 → { initial, seasons, t, floor, map: Map<seasonIndex, scores> }
+function _seasonStartSlot(log) {
+    let slot = _seasonStartCache.get(log);
+    if (!slot || slot.initial !== _initialKey() || slot.seasons !== seasonsData || slot.t !== DECAY_HALF_LIFE_DAYS || slot.floor !== DECAY_WEIGHT_FLOOR) {
+        slot = { initial: _initialKey(), seasons: seasonsData, t: DECAY_HALF_LIFE_DAYS, floor: DECAY_WEIGHT_FLOOR, map: new Map() };
+        _seasonStartCache.set(log, slot);
+    }
+    return slot;
+}
 
 // 时间线算得的赛季起始分回填 getSeasonStartScores 缓存（仅当数据源与全局一致，
 // 供实时排名等后续计算热缓存复用；参数口径不一致时静默跳过，走冷启动链）
@@ -1064,10 +1290,8 @@ function _cacheSeasonStartScores(seasonIndex, scores, scoreLog, initialScores, s
     const sameInitial = (initialScores === eff) ||
         ((!initialScores || Object.keys(initialScores).length === 0) && (!eff || Object.keys(eff).length === 0));
     if (!sameInitial) return;
-    if (!_seasonStartCache || _seasonStartCache.log !== scoreLogData) {
-        _seasonStartCache = { log: scoreLogData, map: new Map() };
-    }
-    if (!_seasonStartCache.map.has(seasonIndex)) _seasonStartCache.map.set(seasonIndex, { ...scores });
+    const store = _seasonStartSlot(scoreLogData).map;
+    if (!store.has(seasonIndex)) store.set(seasonIndex, { ...scores });
 }
 
 function getSeasonStartScores(seasonIndex) {
@@ -1082,11 +1306,8 @@ function getSeasonStartScores(seasonIndex) {
     if (_rawTableBuilding) {
         store = _buildStartScratch || (_buildStartScratch = new Map());
     } else {
-        // 缓存：数据源（scoreLogData 引用）不变时复用，WTT/club 切换时自动失效
-        if (!_seasonStartCache || _seasonStartCache.log !== scoreLogData) {
-            _seasonStartCache = { log: scoreLogData, map: new Map() };
-        }
-        store = _seasonStartCache.map;
+        // 缓存：数据源（scoreLogData 引用）及其依赖不变时复用，WTT/club、单打/双打切换各占各的槽
+        store = _seasonStartSlot(scoreLogData).map;
     }
     const cached = store.get(seasonIndex);
     if (cached) return { ...cached };
@@ -1112,7 +1333,6 @@ function calculateRealtimeRanking() {
     const d = new Date();
     const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const sortedLog = getSortedScoreLog(scoreLogData);
-    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = buildPlayerTypeBatches(sortedLog);
 
     // 找到今天所在的赛季（若今天已超出所有赛季，使用最后一个赛季并延伸至今天）
     let activeSeason = null, seasonIndex = -1;
@@ -1133,9 +1353,8 @@ function calculateRealtimeRanking() {
     // 从当前赛季初计算到今天的积分
     const sc = { ...currentScores };
     const effectiveEnd = today < activeSeason.startDate ? activeSeason.startDate : today;
-    if (SCORE_TIME_DECAY_ENABLED !== false) {
-        playerTypeBatches = buildPlayerTypeBatches(sortedLog.filter(r => r['日期'] >= activeSeason.startDate && r['日期'] <= effectiveEnd));
-    }
+    // 批次索引：整份日志的缓存索引（快照日 = effectiveEnd 截断，等价于原先按 [赛季开始日, 今天] 窗口重建）
+    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = getPlayerTypeBatches(scoreLogData);
     sortedLog.forEach(r => {
         if (r['日期'] < activeSeason.startDate || r['日期'] > effectiveEnd) return;
         if (isMatchRecord(r)) {
@@ -1190,7 +1409,6 @@ async function calculateRealtimeRankingAsync(onProgress) {
     const d = new Date();
     const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const sortedLog = getSortedScoreLog(scoreLogData);
-    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = buildPlayerTypeBatches(sortedLog);
 
     let activeSeason = null, seasonIndex = -1;
     for (let i = 0; i < seasonsData.length; i++) {
@@ -1213,9 +1431,8 @@ async function calculateRealtimeRankingAsync(onProgress) {
 
     const sc = { ...currentScores };
     const effectiveEnd = today < activeSeason.startDate ? activeSeason.startDate : today;
-    if (SCORE_TIME_DECAY_ENABLED !== false) {
-        playerTypeBatches = buildPlayerTypeBatches(sortedLog.filter(r => r['日期'] >= activeSeason.startDate && r['日期'] <= effectiveEnd));
-    }
+    // 批次索引：整份日志的缓存索引（快照日 = effectiveEnd 截断，等价于原先按 [赛季开始日, 今天] 窗口重建）
+    if (SCORE_TIME_DECAY_ENABLED !== false) playerTypeBatches = getPlayerTypeBatches(scoreLogData);
 
     // 分块处理比赛记录，每块后 yield
     const totalRecords = sortedLog.length;
@@ -1290,7 +1507,7 @@ async function loadInitialScores() {
 }
 async function loadEventCoefficients() { try { const resp = await fetch('data/event-coefficient.json', { cache: 'no-cache' }); if (!resp.ok) throw new Error('HTTP ' + resp.status); eventCoefficients = await resp.json(); parseFormatConfig(eventCoefficients); return true; } catch(e) { console.error('event-coefficient.json 加载失败', e); return false; } }
 // 保值类型默认值：decay-config.json 加载失败时的兜底（与 data/decay-config.json 保持一致）
-const DEFAULT_NO_DECAY_TYPES = ['校乒赛单打', '校乒赛团体', '双打', '校队选拔'];
+const DEFAULT_NO_DECAY_TYPES = ['校乒赛单打', '校乒赛团体', '双打', '校队选拔', '校乒联赛', '十二强赛'];
 // 加载衰减配置。返回 true/false 供调用方判定成败（失败时 ranking 页会显示可见错误，
 // 而不是静默沿用错误的半衰期 180 天继续计算）。
 async function loadDecayConfig() {

@@ -4784,7 +4784,7 @@ a.hero-ball::before {
     .mrank-deck { display: flex !important; flex-direction: column; gap: 12px; margin-bottom: 12px; }
     .mrank-list-head { display: flex !important; }
     .mrank-board { display: flex !important; flex-direction: column; gap: 9px; }
-    /* Scoped to ranking.html (body.has-mrank): other pages reusing ranking-* layout (wtt_ranking.html) have no mrank-* mobile view */
+    /* Scoped to body.has-mrank (ranking.html + wtt_ranking.html): pages reusing ranking-* layout opt into the mrank-* mobile view */
     body.has-mrank .ranking-sidebar,
     body.has-mrank .ranking-full-table-wrapper,
     body.has-mrank .mobile-sort-bar,
@@ -5084,6 +5084,39 @@ a.hero-ball::before {
     .mrank-chip.active .mrank-chip-dot,
     .modal-overlay.active .modal-content.score-detail-modal,
     .modal-overlay.active .score-detail-table tbody tr { animation: none !important; }
+}
+
+/* ---- WTT 排名页移动端（与 ranking.html 的 mrank-* 共用样式，仅补 WTT 专属入口与页面骨架） ---- */
+@media (max-width: 768px) {
+    .wtt-ranking-hero { display: none; }
+    .wtt-ranking-main-section {
+        background: var(--bg-light);
+        padding-top: calc(var(--nav-height) + 12px);
+        padding-bottom: 48px;
+    }
+    .wtt-ranking-main-section .section-header,
+    .wtt-back-link { display: none !important; }
+    .mrank-hero-note {
+        display: flex; align-items: flex-start; gap: 6px;
+        margin: 10px 0 0; font-size: 0.74rem; line-height: 1.55;
+        color: rgba(255, 255, 255, 0.58);
+    }
+    .mrank-hero-note i {
+        margin-top: 2px; flex: 0 0 auto; font-size: 0.72rem;
+        color: var(--primary-light); opacity: 0.85;
+    }
+    .mrank-load-more {
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+        width: 100%; margin-top: 4px; padding: 11px 14px; border-radius: 12px;
+    }
+    /* WTT Latin names are wider than CJK: tighten stat columns a bit and allow 2-line names (clamped) */
+    .wtt-ranking-main-section .mrank-lh-grid,
+    .wtt-ranking-main-section .mrank-head { --mrank-cols: 20px minmax(0, 1fr) 26px 34px 44px 48px 14px; gap: 0 5px; }
+    .wtt-ranking-main-section .mrank-list-head { padding: 2px 12px 8px 14px; }
+    .wtt-ranking-main-section .mrank-head { padding: 12px 12px 12px 14px; }
+    .wtt-ranking-main-section .mrank-name { flex-wrap: nowrap; font-size: 0.82rem; line-height: 1.25; gap: 2px 4px; white-space: nowrap; overflow: hidden; }
+    .wtt-ranking-main-section .mrank-name > * { min-width: 0; }
+    .wtt-ranking-main-section .mrank-name .player-name-link { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
 }
 
 /* ============================================================

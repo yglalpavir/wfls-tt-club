@@ -59,7 +59,7 @@ function sdMobileCardHtml(r, i, player, hasScore) {
     if (r.isBonus) {
         dateHtml = `<span class="sd-card-date">${dateTxt}</span>`;
     } else {
-        const mdUrl = buildMatchDetailUrl(r.date, r.type, r.isWinner ? player : r.opponent, r.isWinner ? r.opponent : player, r.n);
+        const mdUrl = buildMatchDetailUrl(r.date, r.type, r.rawW, r.rawL, r.n);   // 记录里的原始胜/负顺序
         const aria = (T.sd_mob_view_match || '查看 {date} 比赛详情').replace('{date}', r.date);
         /* 拉伸链接：日期链接的 ::after 覆盖整张卡片，整卡可点；对手链接在上层独立可点 */
         dateHtml = `<a class="sd-card-date" href="${escapeHtml(mdUrl)}" aria-label="${escapeHtml(aria)}">${dateTxt}<span class="sd-card-go" aria-hidden="true">›</span></a>`;
@@ -267,19 +267,22 @@ function renderScoreDetailReplay(player, snapshotDate) {
             const rawGain = calcRawPoints(w, l, record['类型'], scores, record['赛制'], record);
             if (record['胜者'] === player || record['负者'] === player) {
                 const isDraw = isDrawRecord(record);
-                const isWinner = !isDraw && record['胜者'] === player;
+                const mine = (record['胜者'] === player);
+                const isWinner = !isDraw && mine;
                 const rawChange = isDraw ? rawGain * drawNetFactor() : (isWinner ? rawGain : -(rawGain * LOSER_POINT_MULTIPLIER));
-                const decayedChange = isDraw ? (decayedDual.wGain - decayedDual.lLoss) : (isWinner ? decayedGain : -decayedLoss);
+                // 变动只取本人一侧（胜 +wGain / 负 −lLoss；平局取本人在 胜者/负者 位上的净额），
+                // 不能把双方净额相加——那是两人合计，不是本人的变动
+                const decayedChange = (isWinner || (isDraw && mine)) ? decayedGain : -decayedLoss;
                 const scoreBefore = scores[player];
-                const scoreAfter = scoreBefore + decayedChange;
-                recordsWithScores.push({ date: record['日期'], type: record['类型'], opponent: isWinner ? record['负者'] : record['胜者'], isWinner, isDraw, isBonus: false, scoreBefore, rawChange, decayedChange, scoreAfter, score: record['比分'] || null, games: Array.isArray(record['局分']) ? record['局分'] : null, n: matchOccMap.get(record) || 1, basis: getRecordBaseScoreInfo(record) });
+                const scoreAfter = Math.max(SCORE_FLOOR, scoreBefore + decayedChange);   // 同引擎逐步地板钳制
+                recordsWithScores.push({ date: record['日期'], type: record['类型'], opponent: isWinner ? record['负者'] : record['胜者'], isWinner, isDraw, isBonus: false, scoreBefore, rawChange, decayedChange, scoreAfter, score: record['比分'] || null, games: Array.isArray(record['局分']) ? record['局分'] : null, n: matchOccMap.get(record) || 1, basis: getRecordBaseScoreInfo(record), rawW: w, rawL: l });
             }
             scores[w] = Math.max(SCORE_FLOOR, scores[w] + decayedGain);
             scores[l] = Math.max(SCORE_FLOOR, scores[l] - decayedLoss);
         } else if (isBonusRecord(record) && record['对象'] === player) {
             const bonus = parseFloat(record['分数']) || 0;
             if (!scores[player]) scores[player] = DEFAULT_INITIAL_SCORE;
-            recordsWithScores.push({ date: record['日期'], type: i18n[currentLang].score_type_bonus, opponent: '-', isWinner: true, isBonus: true, scoreBefore: scores[player], rawChange: bonus, decayedChange: bonus, scoreAfter: scores[player] + bonus });
+            recordsWithScores.push({ date: record['日期'], type: i18n[currentLang].score_type_bonus, opponent: '-', isWinner: true, isBonus: true, scoreBefore: scores[player], rawChange: bonus, decayedChange: bonus, scoreAfter: Math.max(SCORE_FLOOR, scores[player] + bonus) });
             scores[player] = Math.max(SCORE_FLOOR, scores[player] + bonus);
         } else if (isBonusRecord(record)) {
             const target = record['对象']; const bonus = parseFloat(record['分数']) || 0;
@@ -304,7 +307,8 @@ function renderScoreDetailReplay(player, snapshotDate) {
         const signRaw = r.rawChange >= 0 ? '+' : '';
         const signDecayed = r.decayedChange >= 0 ? '+' : '';
         const changeDisplay = `${signRaw}${r.rawChange.toFixed(1)}（${signDecayed}${r.decayedChange.toFixed(1)}）`;
-        const mdUrl = escapeHtml(buildMatchDetailUrl(r.date, r.type, r.isWinner ? player : r.opponent, r.isWinner ? r.opponent : player, r.n));
+        // 链接按记录里的原始 胜者/负者 顺序（平局行不随本人所在侧调换，否则详情页找不到记录）
+        const mdUrl = escapeHtml(buildMatchDetailUrl(r.date, r.type, r.rawW, r.rawL, r.n));
         /* 比分/局分存储为胜者视角：负行按球员视角展示（对调数字、局序不变）；对手名可点（双打组合逐成员链接） */
         const gamesView = playerViewGames(r.games, r.isWinner);
         const scoreCell = hasScore ? `<td class="sd-score"${gamesView && gamesView.length ? ` title="${i18n[currentLang].sb_games_label || '局分'}：${escapeHtml(gamesView.join(' '))}"` : ''}>${r.score ? escapeHtml(playerViewScore(r.score, r.isWinner)) : '-'}</td>` : '';
@@ -624,12 +628,6 @@ function setupRankTableExport() {
     attachDocLinkMenu(document.getElementById('rankRulesBtn'), rulesLinks);
     attachDocLinkMenu(document.getElementById('mrankRulesBtn'), rulesLinks);
 }
-/* 语言切换时同步下拉文案与卡片标签 */
-if (typeof updateRankingHeaders === 'function') {
-    const _origUpdateRankingHeaders = updateRankingHeaders;
-    updateRankingHeaders = function () { _origUpdateRankingHeaders(); if (typeof currentDisplayData !== 'undefined' && currentDisplayData && currentDisplayData.length && rankingTimeline[currentTimeIndex]) renderRankingTable(currentDisplayData); syncMobileSortControls(); const ind = document.getElementById('sortIndicator'); if (ind) ind.textContent = `${sortKeyLabel(currentSortKey)} ${currentSortDir === 'desc' ? i18n[currentLang].sort_desc : i18n[currentLang].sort_asc}`; };
-}
-
 /* 语言切换时同步下拉文案与卡片标签 */
 if (typeof updateRankingHeaders === 'function') {
     const _origUpdateRankingHeaders = updateRankingHeaders;

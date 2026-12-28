@@ -16,9 +16,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.5.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
+    <!-- 拼音搜索支持（与 ranking.html 同版本/SRI，移动端排行榜搜索按拼音匹配） -->
+    <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.28.2/dist/index.js" integrity="sha384-fKRoVamHNw37Lz4zYk5XK1bazREkud2MC1hSg346MiTDy5z61jdaR9bIEYoNBfIs" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="has-mrank">
 <noscript><div style="padding:10px;text-align:center;background:#b91c1c;color:#fff;font-size:0.9rem;">本站需要启用 JavaScript 才能加载排名与内容数据。This site requires JavaScript to load data.</div></noscript>
     <script src="js/shared-partials.js" data-partial="nav"></script>
 
@@ -43,6 +45,20 @@
                 </aside>
                 
                 <div class="ranking-content">
+                    <!-- 移动端 WTT 头卡（≤768px；与 ranking.html 同款骨架，桌面 page-hero 隐藏） -->
+                    <div class="mrank-hero mrank-only">
+                        <span class="mrank-hero-tag">WTT</span>
+                        <div class="mrank-hero-title">WTT <span class="wtt-mrank-cat" data-wtt-cat>World Ranking</span></div>
+                        <p class="mrank-hero-desc" data-i18n="wtt_hero_desc">WTT 排名查询 · 点击姓名查看积分明细</p>
+                        <p class="mrank-hero-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span data-i18n="wtt_club_points_note">本页积分由本站社团积分规则模拟计算，非 WTT 官方积分，结果仅供参考。</span></p>
+                        <div class="mrank-hero-actions">
+                            <a href="wtt_dataviz.html" class="qa-link-btn"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span data-i18n="wtt_dataviz_title">WTT 数据可视化</span></a>
+                            <a href="wtt_personal_stats.html" class="qa-link-btn"><i class="fa-solid fa-user-chart" aria-hidden="true"></i><span data-i18n="wtt_personal_title">WTT 个人数据</span></a>
+                            <a href="wtt_hub.html" class="qa-link-btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span data-i18n="wtt_back_hub">返回 WTT Hub</span></a>
+                            <button type="button" class="table-export-btn" id="wttMrankExportBtn"><i class="fa-solid fa-image" aria-hidden="true"></i><span data-i18n="rank_export_btn">导出图片</span></button>
+                        </div>
+                    </div>
+
                     <div class="section-header" style="text-align:left;margin-bottom:24px;">
                         <span class="section-tag">Data Viz</span>
                         <h2 class="section-title" style="margin-bottom:8px;" data-i18n="wtt_dataviz_title">WTT 数据可视化</h2>
@@ -64,6 +80,15 @@
                         <h2 class="section-title" data-i18n="wtt_table_title">WTT 积分数据表</h2>
                     </div>
                     
+                    <!-- 移动端搜索条（≤768px，与 ranking.html 同款） -->
+                    <div class="mrank-deck mrank-only">
+                        <div class="mrank-search">
+                            <i class="fa-solid fa-magnifying-glass mrank-search-ico" aria-hidden="true"></i>
+                            <input type="search" id="mrankSearch" autocomplete="off" placeholder="搜索球员" data-i18n-placeholder="mrank_search_ph">
+                            <button type="button" class="mrank-search-clear" id="mrankSearchClear" aria-label="清除搜索" data-i18n-aria="mrank_search_clear"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+
                     <div class="ranking-controls">
                         <span class="sort-hint"><span data-i18n="rank_sort_hint">当前排序：</span><strong id="sortIndicator" data-i18n="rank_sort_default">积分降序</strong></span>
                         <span class="update-info" id="currentTimeLabel" data-i18n="content_loading">加载中...</span>
@@ -74,6 +99,20 @@
                         </div>
                     </div>
                     
+                    <!-- 移动端时间轴（≤768px；当前节点头行 + 横向时间轴 + 全部节点抽屉） -->
+                    <div class="mrank-time mrank-only" id="mrankTime">
+                        <div class="mrank-time-head">
+                            <span class="mrank-time-live-dot" aria-hidden="true"></span>
+                            <span class="mrank-time-label" id="mrankTimeLabel" data-i18n="rank_sidebar_title" aria-live="polite">时间节点</span>
+                            <span class="mrank-time-count" id="mrankTimeCount"></span>
+                            <button type="button" class="mrank-time-all" id="mrankTimeAll" aria-haspopup="dialog" aria-label="全部节点" data-i18n-aria="mrank_all_nodes">
+                                <i class="fa-solid fa-list-ul" aria-hidden="true"></i>
+                                <span data-i18n="mrank_all_nodes">全部节点</span>
+                            </button>
+                        </div>
+                        <div class="mrank-rail" id="mrankNodeRail" role="toolbar" data-i18n-aria="rank_sidebar_title" aria-label="时间节点"></div>
+                    </div>
+
                     <div class="ranking-full-table-wrapper glass-card">
                         <table class="ranking-table ranking-table-full" id="rankingFullTable">
                             <thead>
@@ -93,6 +132,21 @@
                         </table>
                     </div>
 
+                    <!-- 移动端列头行（≤768px，列头即排序触发） -->
+                    <div class="mrank-list-head mrank-only">
+                        <div class="mrank-lh-grid">
+                            <span class="mrank-lh-name">#&nbsp;·&nbsp;<span data-i18n="rank_col_name">姓名</span></span>
+                            <button type="button" class="mrank-col-sort" data-key="总场次"><span data-i18n="mrank_c_m">场次</span></button>
+                            <button type="button" class="mrank-col-sort" data-key="胜率"><span data-i18n="mrank_c_w">胜率</span></button>
+                            <button type="button" class="mrank-col-sort" data-key="积分变化"><span data-i18n="mrank_c_pc">变化</span></button>
+                            <button type="button" class="mrank-col-sort" data-key="当前积分"><span data-i18n="mrank_c_p">积分</span><i class="fa-solid fa-caret-down" aria-hidden="true"></i></button>
+                            <span class="mrank-lh-chev" aria-hidden="true"></span>
+                        </div>
+                    </div>
+                    <div class="mrank-board mrank-only" id="mrankBoard">
+                        <div class="mrank-empty" data-i18n="wtt_loading">正在加载 WTT 数据...</div>
+                    </div>
+
                     <div class="wtt-back-link" style="text-align:center;margin-top:40px;">
                         <a href="wtt_hub.html" class="btn btn-secondary btn-sm">
                             <i class="fa-solid fa-arrow-left"></i> <span data-i18n="wtt_back_hub">返回 WTT Hub</span>
@@ -106,20 +160,29 @@
     <!-- 积分明细模态框 -->
     <div class="modal-overlay" id="scoreDetailModal">
         <div class="modal-content score-detail-modal glass-card">
+            <div class="sd-sheet-handle" aria-hidden="true"></div>
             <button class="modal-close" id="scoreDetailClose">&times;</button>
             <h3 id="scoreDetailTitle" data-i18n="score_detail_title">积分明细</h3>
+            <div class="sd-mob-summary" id="scoreDetailSummary" hidden></div>
+            <div class="sd-mob-toolbar">
+                <label class="sd-compact-toggle" for="scoreDetailCompactToggle">
+                    <input type="checkbox" class="sd-compact-check" id="scoreDetailCompactToggle">
+                    <span class="sd-compact-label" data-i18n="sd_mob_compact">紧凑列表</span>
+                </label>
+            </div>
+            <div class="sd-mobile-list" id="scoreDetailMobile" role="list"></div>
             <div class="score-detail-table-wrapper">
                 <table class="score-detail-table">
                     <thead>
                         <tr>
-                            <th data-i18n="score_col_date">日期</th>
-                            <th data-i18n="score_col_type">类型</th>
-                            <th data-i18n="score_col_opponent">对手</th>
-                            <th data-i18n="score_col_result">结果</th>
-                            <th data-i18n="score_col_score" id="scoreDetailScoreHead" style="display:none;">比分</th>
-                            <th data-i18n="score_col_score_before">赛前积分</th>
-                            <th data-i18n="score_col_change">积分变动</th>
-                            <th data-i18n="score_col_score_after">赛后积分</th>
+                            <th class="sd-col-date" data-i18n="score_col_date">日期</th>
+                            <th class="sd-col-type" data-i18n="score_col_type">类型</th>
+                            <th class="sd-col-opponent" data-i18n="score_col_opponent">对手</th>
+                            <th class="sd-col-result" data-i18n="score_col_result">结果</th>
+                            <th class="sd-col-score" data-i18n="score_col_score" id="scoreDetailScoreHead" style="display:none;">比分</th>
+                            <th class="sd-col-before" data-i18n="score_col_score_before">赛前积分</th>
+                            <th class="sd-col-change" data-i18n="score_col_change">积分变动</th>
+                            <th class="sd-col-after" data-i18n="score_col_score_after">赛后积分</th>
                         </tr>
                     </thead>
                     <tbody id="scoreDetailBody">
@@ -127,6 +190,18 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+    </div>
+
+    <!-- 移动端底部抽屉：全部时间节点 -->
+    <div class="sheet-overlay" id="mrankNodeSheet" role="dialog" aria-modal="true" aria-labelledby="mrankNodeSheetTitle">
+        <div class="sheet-panel">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+                <h3 id="mrankNodeSheetTitle" data-i18n="rank_sidebar_title">时间节点</h3>
+                <button type="button" class="sheet-close" data-sheet-close aria-label="关闭" data-i18n-aria="mrank_close">&times;</button>
+            </div>
+            <div class="sheet-body" id="mrankNodeSheetBody"></div>
         </div>
     </div>
 

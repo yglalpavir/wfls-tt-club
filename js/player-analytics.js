@@ -165,10 +165,10 @@ function paBuildRankSeries(playerName, timeline) {
         if (!t || !t.data || !t.data.length) continue;
         // 赛季初始积分节点非比赛产生，不进入排名走势
         if (t.isInitial) continue;
-        const sorted = [...t.data].sort((a, b) => (b['当前积分'] || 0) - (a['当前积分'] || 0));
-        const idx = sorted.findIndex(p => p['姓名'] === playerName);
-        if (idx < 0) continue;
-        series.push({ time: t.time, label: getNodeDisplayLabel(t), rank: idx + 1 });
+        // 名次与排名表同口径（assignTiedRanks：同分并列，1/2/2/4），不再用数组序号
+        const me = assignTiedRanks(t.data).find(p => p['姓名'] === playerName);
+        if (!me) continue;
+        series.push({ time: t.time, label: getNodeDisplayLabel(t), rank: me.rank });
     }
     return series;
 }
@@ -406,11 +406,8 @@ function paComputeAnalyticsData(playerName, records, opts) {
     const all = records || computePlayerMatchRecords(playerName);
     const matches = all.filter(r => !r.isBonus).sort((a, b) => a.date.localeCompare(b.date));
     const rankSeries = paBuildRankSeries(playerName, opts.timeline);
-    // 积分来源构成：与积分趋势图同口径的每日回放（带类型分解）
-    const sortedLogDaily = [...scoreLogData].sort((a, b) => a['日期'].localeCompare(b['日期']));
-    const startScoresDaily = initialScoresData ? { ...initialScoresData.initialScores } : {};
-    const dailyFull = computeDailyScoreHistory(playerName, sortedLogDaily, startScoresDaily, true);
-    const source = paBuildSourceFromDaily(dailyFull);
+    // 积分来源构成：与积分趋势图同一份逐日回放（页面内缓存，带类型分解）
+    const source = paBuildSourceFromDaily(computeDailyScoreHistoryCached(playerName));
     const gapBands = paBuildGapStats(matches);
     return {
         all: all,

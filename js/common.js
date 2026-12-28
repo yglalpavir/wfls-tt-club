@@ -242,7 +242,7 @@ const i18n = {
         docs_trunc_note: "文件较大，仅显示前 {n} MB，完整内容请下载查看。",
         tag_release: "正式发布", tag_feature: "新功能", tag_fix: "修复",
         draws_tab_content: "赛事详情", draws_tab_bracket: "对阵表",
-        wtt_club_points_note: "本页积分由本站社团积分规则模拟计算，非 WTT 官方积分，结果仅供参考。", wtt_hero_desc: "WTT 排名查询 · 点击姓名查看积分明细", wtt_dataviz_title: "WTT 数据可视化", wtt_dataviz_btn: "查看 WTT 数据可视化", wtt_personal_title: "WTT 个人数据", wtt_personal_btn: "查看 WTT 个人数据", wtt_table_title: "WTT 积分数据表", wtt_loading: "正在加载 WTT 数据...", wtt_click_detail: "点击查看积分明细", wtt_error_fail: "WTT排名数据加载失败，请刷新页面重试",
+        wtt_club_points_note: "本页积分由本站社团积分规则模拟计算，非 WTT 官方积分，结果仅供参考。", wtt_hero_desc: "WTT 排名查询 · 点击姓名查看积分明细", wtt_dataviz_title: "WTT 数据可视化", wtt_dataviz_btn: "查看 WTT 数据可视化", wtt_personal_title: "WTT 个人数据", wtt_personal_btn: "查看 WTT 个人数据", wtt_table_title: "WTT 积分数据表", wtt_loading: "正在加载 WTT 数据...", wtt_click_detail: "点击查看积分明细", wtt_error_fail: "WTT排名数据加载失败，请刷新页面重试", wtt_parens: "（{v}）",
         wtt_back_hub: "返回 WTT Hub",
         sort_desc: "降序", sort_asc: "升序",
         wtt_file_matches: "比赛记录", wtt_file_initial: "初始积分", wtt_file_event: "赛事系数", wtt_file_season: "赛季配置",
@@ -953,7 +953,7 @@ const i18n = {
         docs_trunc_note: "Large file — only the first {n} MB is shown. Download to view the full content.",
         tag_release: "Release", tag_feature: "Feature", tag_fix: "Fix",
         draws_tab_content: "Details", draws_tab_bracket: "Bracket",
-        wtt_club_points_note: "All points on this page are simulated under our club's own scoring rules — not official WTT points. For reference only.", wtt_hero_desc: "WTT Rankings · Click a name for score details", wtt_dataviz_title: "WTT Data Visualization", wtt_dataviz_btn: "View WTT Data Visualization", wtt_personal_title: "WTT Personal Stats", wtt_personal_btn: "View WTT Personal Stats", wtt_table_title: "WTT Points Table", wtt_loading: "Loading WTT data...", wtt_click_detail: "Click for score details", wtt_error_fail: "Failed to load WTT rankings. Please refresh and try again.",
+        wtt_club_points_note: "All points on this page are simulated under our club's own scoring rules — not official WTT points. For reference only.", wtt_hero_desc: "WTT Rankings · Click a name for score details", wtt_dataviz_title: "WTT Data Visualization", wtt_dataviz_btn: "View WTT Data Visualization", wtt_personal_title: "WTT Personal Stats", wtt_personal_btn: "View WTT Personal Stats", wtt_table_title: "WTT Points Table", wtt_loading: "Loading WTT data...", wtt_click_detail: "Click for score details", wtt_error_fail: "Failed to load WTT rankings. Please refresh and try again.", wtt_parens: " ({v})",
         wtt_back_hub: "Back to WTT Hub",
         sort_desc: "Descending", sort_asc: "Ascending",
         wtt_file_matches: "Match Records", wtt_file_initial: "Initial Scores", wtt_file_event: "Event Coefficients", wtt_file_season: "Season Config",
@@ -1629,6 +1629,7 @@ function setLanguage(lang) {
     if (typeof dataScaleReapplyI18n === 'function') dataScaleReapplyI18n();
     if (typeof dataVizChordReapplyI18n === 'function') dataVizChordReapplyI18n();
     if (typeof sbLogReapplyI18n === 'function') sbLogReapplyI18n();
+    if (typeof indexPlanCReapplyI18n === 'function') indexPlanCReapplyI18n();
 }
 async function updateHeroLastUpdated() { const el = document.getElementById('heroLastUpdated'); if (!el) return; const cached = safeStorage.get('wfls-last-updated'); if (cached) { try { const cd = JSON.parse(cached); if (cd.date && (Date.now() - cd.ts) < 3600000) { el.textContent = currentLang === 'zh' ? `上次更新：${cd.date}` : `Last updated: ${cd.date}`; return; } } catch(e) {} } try { const res = await fetch('https://api.github.com/repos/yglalpavir/wfls-tt-club/commits?per_page=1'); if (res.ok) { const commits = await res.json(); if (commits && commits.length > 0) { const d = new Date(commits[0].commit.committer.date); const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); safeStorage.set('wfls-last-updated', JSON.stringify({ date: ds, ts: Date.now() })); el.textContent = currentLang === 'zh' ? `上次更新：${ds}` : `Last updated: ${ds}`; return; } } } catch(e) { console.warn('GitHub API failed, fallback to about.json'); } if (aboutData && aboutData.lastUpdated) { el.textContent = currentLang === 'zh' ? `上次更新：${aboutData.lastUpdated}` : `Last updated: ${aboutData.lastUpdated}`; } }
 function updateRankingHeaders() { document.querySelectorAll('.ranking-table-full th[data-i18n]').forEach(th => { const key = th.getAttribute('data-i18n'); if (i18n[currentLang] && i18n[currentLang][key]) th.innerHTML = i18n[currentLang][key] + ' <span class="sort-arrow"></span>'; }); }
@@ -2116,7 +2117,7 @@ if (hamburger && navMenu) {
 }
 const dtEl = document.getElementById('moreDropdown'), dmEl = document.getElementById('dropdownMenu');
 if (dtEl && dmEl) { dtEl.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); dtEl.classList.toggle('active'); dmEl.classList.toggle('active'); }); dmEl.querySelectorAll('.dropdown-link').forEach(l => l.addEventListener('click', () => { dtEl.classList.remove('active'); dmEl.classList.remove('active'); })); document.addEventListener('click', e => { if (!dtEl.contains(e.target) && !dmEl.contains(e.target)) { dtEl.classList.remove('active'); dmEl.classList.remove('active'); } }); }
-window.addEventListener('scroll', () => { if (window.scrollY > 60) navbar.classList.add('scrolled'); else navbar.classList.remove('scrolled'); });
+if (navbar) window.addEventListener('scroll', () => { if (window.scrollY > 60) navbar.classList.add('scrolled'); else navbar.classList.remove('scrolled'); });
 /* ========================================
    全局主题切换（日间 / 夜间）
    - 支持 View Transitions 的浏览器：以按钮为圆心的圆形揭示
@@ -2553,17 +2554,25 @@ function normalizeScoreLog(log) {
 }
 
 // ===== 单打/双打双口径的全局数据源切换（仿 wtt_common.js 的 wttWithDataContext）=====
-// 引擎的赛季起始分缓存(_seasonStartCache)与排序缓存(_sortedLogCache)都按 scoreLogData
-// 数组引用失效：换入新数组引用即天然隔离，两套口径互不串缓存。仅包同步计算段。
+// 引擎的各缓存（赛季起始分 / 排序副本 / 产生分表 / 批次索引）都按 scoreLogData 数组引用分槽：
+// 换入新数组引用即天然隔离，两套口径互不串缓存、也互不挤占。仅包同步计算段。
 function withScoreContext(log, initialScores, fn) {
     const prevLog = scoreLogData, prevInit = initialScoresData;
     scoreLogData = log;
     if (initialScores !== undefined) initialScoresData = initialScores;
-    if (fn && typeof fn.then === 'function') {
-        console.warn('[withScoreContext] fn 返回 Promise，上下文无法安全恢复——异步段请改用 withScoreContextAsync');
-        return fn;
+    let result;
+    try {
+        result = fn();
+    } finally {
+        // fn 返回 Promise：await 之后的续体会在上下文恢复之后才执行，无法安全恢复——只告警、保持上下文
+        // （与 wttWithDataContext 同一约定）。注意判断的是返回值，不是 fn 本身。异步段请改用 withScoreContextAsync
+        if (result && typeof result.then === 'function') {
+            console.warn('[withScoreContext] fn 返回 Promise，上下文无法安全恢复——异步段请改用 withScoreContextAsync');
+        } else {
+            scoreLogData = prevLog; initialScoresData = prevInit;
+        }
     }
-    try { return fn(); } finally { scoreLogData = prevLog; initialScoresData = prevInit; }
+    return result;
 }
 async function withScoreContextAsync(log, initialScores, fn) {
     const prevLog = scoreLogData, prevInit = initialScoresData;
