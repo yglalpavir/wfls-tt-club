@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>(function(){try{var t=localStorage.getItem("wfls-tt-theme");var d=t==="dark"||(!t&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark-mode");}catch(e){}})()</script>
     <meta name="description" content="武汉外国语学校乒乓球社团官方网站。了解社团理念、活动，查看最新动态和赛事信息。" data-i18n-content="home_meta_desc">
     <meta name="keywords" content="武汉外国语学校,乒乓球,社团,WFLS,Table Tennis,排名,积分" data-i18n-content="home_kw">
@@ -49,12 +49,446 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/mobile-shell.css">
+    <link rel="stylesheet" href="css/index-plan-c.css">
+    <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.28.2/dist/index.js" integrity="sha384-fKRoVamHNw37Lz4zYk5XK1bazREkud2MC1hSg346MiTDy5z61jdaR9bIEYoNBfIs" crossorigin="anonymous"></script>
 </head>
 <body>
 <noscript><div style="padding:10px;text-align:center;background:#b91c1c;color:#fff;font-size:0.9rem;">本站需要启用 JavaScript 才能加载排名与内容数据。This site requires JavaScript to load data.</div></noscript>
+
+    <!-- mobile portrait Plan C index (hidden on desktop) -->
+    <div class="pc-index-root" id="pcRoot">
+    <!-- 桌面端包豪斯海报背景（≥1024px 展示） -->
+    <div class="desktop-backdrop" aria-hidden="true">
+        <div class="db-left">
+            <svg class="db-quarter" viewBox="0 0 100 100" fill="currentColor"><path d="M0 0a100 100 0 0 1 100 100H0Z"/></svg>
+            <p class="display" data-i18n="pc_desktop_club">乒乓球社</p>
+        </div>
+        <div class="db-right">
+            <svg class="db-c1" viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="50" r="50"/></svg>
+            <svg class="db-c2" viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="50" r="50"/></svg>
+            <svg class="db-q2" viewBox="0 0 100 100" fill="currentColor"><path d="M0 0a100 100 0 0 1 100 100H0Z"/></svg>
+            <p class="num">WFLS</p>
+        </div>
+    </div>
+
+    <!-- TopBar -->
+    <header class="topbar-wrap">
+        <div class="topbar" id="pcTopbar" data-tone="paper" data-scrolled="0">
+            <div class="topbar-inner">
+                <a href="#pcHome" class="tb-brand press" id="pcTbHome" aria-label="首页" data-i18n-aria="pc_aria_home">
+                    <svg class="tb-mark" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="28" cy="28" r="23" fill="currentColor"/>
+                        <rect x="39" y="37" width="11" height="25" transform="rotate(-45 44.5 49.5)" fill="currentColor"/>
+                        <circle cx="51" cy="13" r="11" fill="var(--color-blue)"/>
+                    </svg>
+                    <span class="display tb-brand-txt">WFLS<span class="cn" data-i18n="pc_brand_cn">乒乓</span></span>
+                </a>
+                <div class="tb-actions">
+                    <button type="button" class="tb-icon-btn press" id="pcOpenSearchBtn" aria-label="搜索" data-i18n-aria="nav_aria_search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">
+                            <circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.6 15.6 5.4 5.4"/>
+                        </svg>
+                    </button>
+                    <button type="button" class="tb-icon-btn press" id="pcOpenMenuBtn" aria-label="更多页面" data-i18n-aria="pc_aria_more">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 7h16M4 12h16M4 17h16"/>
+                        </svg>
+                    </button>
+                    <button type="button" class="tb-icon-btn press" id="pcThemeToggle" aria-label="切换主题" data-i18n-aria="nav_aria_theme">
+                        <span class="theme-ico-stack" aria-hidden="true">
+                            <span class="theme-ico theme-ico-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></span>
+                            <span class="theme-ico theme-ico-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></span>
+                        </span>
+                    </button>
+                    <button type="button" class="tb-icon-btn press" id="pcLangToggle" aria-label="切换语言" data-i18n-aria="nav_aria_lang">
+                        <span class="lang-txt">EN</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 480px 居中主列 -->
+    <div class="app-column">
+        <main class="page-enter">
+            <!-- 1. Hero -->
+            <section class="hero-section" id="pcHome">
+                <div class="hero-sticky" id="pcHeroStage" data-nav="paper">
+                    <div class="hero-head" id="pcHeroHead">
+                        <p class="display hero-school rise-in" data-i18n="pc_hero_school">武汉外国语学校</p>
+                        <h1 class="display hero-title">
+                            <span class="sr-only" data-i18n="pc_hero_title_sr">乒乓球社</span>
+                            <span aria-hidden="true" class="line-mask"><span class="line-rise" style="animation-delay:0.05s" data-i18n="pc_hero_title_1">乒乓</span></span>
+                            <span aria-hidden="true" class="line-mask"><span class="line-rise" style="animation-delay:0.16s" data-i18n="pc_hero_title_2">球社</span></span>
+                        </h1>
+                    </div>
+
+                    <div class="hero-comp-wrap">
+                        <div class="hero-comp" id="pcHeroComp">
+                            <svg viewBox="0 0 390 300" aria-hidden="true">
+                                <g id="pcHeroPaddleG">
+                                    <g class="pop-in" style="animation-delay:0.25s">
+                                        <rect x="-18" y="-10" width="36" height="104" transform="translate(76 200) rotate(45)" fill="var(--color-ink)"/>
+                                        <circle cx="148" cy="128" r="104" fill="var(--color-ink)"/>
+                                    </g>
+                                </g>
+                                <g id="pcHeroCornerG">
+                                    <path d="M390 300V176A124 124 0 0 0 266 300Z" fill="var(--color-blue)" class="pop-in" style="animation-delay:0.4s"/>
+                                </g>
+                            </svg>
+
+                            <div id="pcHeroBallAnchor" aria-hidden="true" style="position:absolute;left:68.205%;top:17.333%;width:20.513%;aspect-ratio:1;"></div>
+
+                            <div class="hero-count" id="pcHeroCountWrap" aria-live="polite"></div>
+                        </div>
+                    </div>
+
+                    <div class="hero-ctas" id="pcHeroCtas">
+                        <button type="button" class="hero-btn-join press" id="pcHeroJoinBtn" data-i18n="pc_join_us">加入我们</button>
+                        <a href="ranking.html" class="hero-btn-rank press" data-i18n="pc_rankings">排行榜</a>
+                    </div>
+
+                    <!-- 蓝球层：扩张覆盖成 Scene 2 -->
+                    <div class="hero-blue-layer" id="pcHeroBlueLayer" aria-hidden="true">
+                        <div class="slogan-wrap" id="pcSloganWrap">
+                            <p class="sr-only" data-i18n="pc_hero_slogan_sr">挥拍逐梦，旋转青春</p>
+                            <div aria-hidden="true" class="display slogan-wall" id="pcSloganWall">
+                                <div class="sl-row">
+                                    <span class="sl-line">
+                                        <span class="sl-char" data-from="0.30" data-to="0.44">挥</span>
+                                        <span class="sl-char" data-from="0.325" data-to="0.465">拍</span>
+                                    </span>
+                                    <span class="sl-ball" id="pcSloganBall"></span>
+                                </div>
+                                <div class="sl-row end">
+                                    <span class="sl-line">
+                                        <span class="sl-char" data-from="0.38" data-to="0.52">逐</span>
+                                        <span class="sl-char" data-from="0.405" data-to="0.545">梦</span>
+                                    </span>
+                                </div>
+                                <div class="sl-row start">
+                                    <span class="sl-line">
+                                        <span class="sl-char" data-from="0.50" data-to="0.68" data-spin="1">旋</span>
+                                        <span class="sl-char" data-from="0.525" data-to="0.705" data-spin="1">转</span>
+                                    </span>
+                                </div>
+                                <div class="sl-row end">
+                                    <span class="sl-line">
+                                        <span class="sl-char" data-from="0.60" data-to="0.76">青</span>
+                                        <span class="sl-char" data-from="0.625" data-to="0.785">春</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="hero-ball-hit" id="pcHeroBallHit" aria-label="颠球" data-i18n-aria="pc_aria_juggle"></button>
+                </div>
+            </section>
+
+            <!-- 2. 排行 -->
+            <section class="rank-section" id="pcRanking">
+                <div class="sec-head">
+                    <h2 class="display sec-h2">
+                        <span data-i18n="pc_sec_ranking">排行</span>
+                        <svg class="sec-shape" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><rect width="100" height="100"/></svg>
+                    </h2>
+                    <a href="ranking.html" class="sec-more press">
+                        <span data-i18n="pc_all">全部</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+                <div class="podium" id="pcPodium"></div>
+                <ol class="rank-rows" id="pcRankRows"></ol>
+            </section>
+
+            <!-- 3. 动态 -->
+            <section class="news-section" id="pcNews" data-nav="ink">
+                <div class="sec-head dark">
+                    <h2 class="display sec-h2">
+                        <span data-i18n="pc_sec_news">动态</span>
+                        <svg class="sec-shape" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="50"/></svg>
+                    </h2>
+                    <a href="news.html" class="sec-more press">
+                        <span data-i18n="pc_all">全部</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+                <div class="news-rail no-scrollbar" id="pcNewsRail"></div>
+                <div class="news-dots" id="pcNewsDots" role="tablist" aria-label="动态翻页" data-i18n-aria="pc_news_dots_aria"></div>
+            </section>
+
+            <!-- 4. 赛事 -->
+            <section class="comp-section" id="pcCompetitions">
+                <div class="sec-head">
+                    <h2 class="display sec-h2">
+                        <span data-i18n="pc_sec_comps">赛事</span>
+                        <svg class="sec-shape" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M50 0 100 100H0Z"/></svg>
+                    </h2>
+                    <a href="competitions.html" class="sec-more press">
+                        <span data-i18n="pc_all">全部</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+                <div class="comp-stack" id="pcCompStack"></div>
+            </section>
+
+            <!-- 5. 社团理念 (Manifesto) -->
+            <section class="manifesto-section" id="pcPhilosophy">
+                <h2 class="sr-only" data-i18n="pc_philosophy_sr">社团理念</h2>
+                <p class="display mani-quote" id="pcManiQuote">
+                    <span class="sr-only" data-i18n="pc_mani_sr">健康第一，快乐为本。</span>
+                    <span aria-hidden="true" class="mani-line">
+                        <span class="mani-char">健</span><span class="mani-char">康</span><span class="mani-char">第</span><span class="mani-char">一</span><span class="mani-char">，</span>
+                    </span>
+                    <span aria-hidden="true" class="mani-line blue">
+                        <span class="mani-char">快</span><span class="mani-char">乐</span><span class="mani-char">为</span><span class="mani-char">本</span><span class="mani-char">。</span>
+                    </span>
+                </p>
+                <ul class="mani-pillars">
+                    <li class="mani-pillar" data-reveal style="transition-delay:0s">
+                        <svg class="mani-pshape blue" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="50"/></svg>
+                        <span class="display mani-pword" data-i18n="pc_pillar_1">精进技术</span>
+                    </li>
+                    <li class="mani-pillar" data-reveal style="transition-delay:0.08s">
+                        <svg class="mani-pshape ink" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M0 0a50 50 0 0 1 0 100Z"/><path d="M100 0a50 50 0 0 0 0 100Z"/></svg>
+                        <span class="display mani-pword" data-i18n="pc_pillar_2">收获友谊</span>
+                    </li>
+                    <li class="mani-pillar" data-reveal style="transition-delay:0.16s">
+                        <svg class="mani-pshape blue" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M50 0 100 100H0Z"/></svg>
+                        <span class="display mani-pword" data-i18n="pc_pillar_3">磨炼心性</span>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- 7. 活动 (Activities) -->
+            <section class="activities-section" id="pcActivities">
+                <div class="sec-head">
+                    <h2 class="display sec-h2">
+                        <span data-i18n="pc_sec_activities">活动</span>
+                        <svg class="sec-shape" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M0 50a50 50 0 0 1 100 0Z"/></svg>
+                    </h2>
+                </div>
+                <ul class="activities-grid">
+                    <li class="act-tile row2" data-reveal style="transition-delay:0s">
+                        <a href="detail.html?type=competition&id=c5" class="act-link blue press">
+                            <svg class="act-shape" style="right:-40px;top:80px;width:176px;height:176px;color:#fff" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="50"/></svg>
+                            <span class="num act-months" data-i18n="pc_act_months_1">4–6月</span>
+                            <span class="display act-name" data-i18n="pc_act_singles">单打赛</span>
+                        </a>
+                    </li>
+                    <li class="act-tile" data-reveal style="transition-delay:0.08s">
+                        <a href="detail.html?type=competition&id=c4" class="act-link ink press">
+                            <svg class="act-shape" style="right:16px;top:64px;width:64px;height:64px;color:#fff" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="24" r="23"/><circle cx="24" cy="72" r="23"/><circle cx="76" cy="72" r="23"/></svg>
+                            <span class="num act-months" data-i18n="pc_act_months_2">3–4月</span>
+                            <span class="display act-name" data-i18n="pc_act_team">团体赛</span>
+                        </a>
+                    </li>
+                    <li class="act-tile" data-reveal style="transition-delay:0s">
+                        <a href="detail.html?type=competition&id=c6" class="act-link tint press">
+                            <svg class="act-shape" style="right:20px;top:20px;width:56px;height:56px;color:var(--color-blue)" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><rect width="100" height="100"/></svg>
+                            <span class="display act-name" data-i18n="pc_act_top12">十二强赛</span>
+                        </a>
+                    </li>
+                    <li class="act-tile" data-reveal style="transition-delay:0.08s">
+                        <a href="detail.html?type=competition&id=c3" class="act-link tint press">
+                            <svg class="act-shape" style="right:20px;top:20px;width:64px;height:64px;color:var(--color-ink)" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M50 0 100 100H0Z"/></svg>
+                            <span class="display act-name" data-i18n="pc_act_league">校队联赛</span>
+                        </a>
+                    </li>
+                    <li class="act-tile" data-reveal style="transition-delay:0s">
+                        <a href="ranking.html" class="act-link ink press">
+                            <svg class="act-shape" style="right:20px;top:20px;width:64px;height:64px;color:var(--color-blue)" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="28" aria-hidden="true"><circle cx="50" cy="50" r="36"/></svg>
+                            <span class="display act-name" data-i18n="pc_act_points">个人积分</span>
+                        </a>
+                    </li>
+                    <li class="act-tile col2" data-reveal style="transition-delay:0.08s">
+                        <a href="qa.html" class="act-link blue press">
+                            <svg class="act-shape" style="left:0;right:0;margin-inline:auto;top:28px;width:96px;height:96px;color:#fff" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M0 0a50 50 0 0 1 0 100Z"/><path d="M100 0a50 50 0 0 0 0 100Z"/></svg>
+                            <span class="display act-name" data-i18n="pc_act_friendly">友谊赛</span>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- 8. 骨干 (Members) -->
+            <section class="members-section" id="pcMembers">
+                <div class="sec-head">
+                    <h2 class="display sec-h2">
+                        <span data-i18n="pc_sec_members">骨干</span>
+                        <svg class="sec-shape" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="28" aria-hidden="true"><circle cx="50" cy="50" r="36"/></svg>
+                    </h2>
+                </div>
+                <ul class="members-rail no-scrollbar" id="pcMembersRail"></ul>
+            </section>
+
+            <!-- 9. JoinSection -->
+            <section class="join-section" id="pcJoinSection" data-nav="blue">
+                <svg class="join-halves" id="pcJoinHalves" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><path d="M0 0a50 50 0 0 1 0 100Z"/><path d="M100 0a50 50 0 0 0 0 100Z"/></svg>
+                <span class="join-ball" id="pcJoinBall" aria-hidden="true"></span>
+
+                <h2 class="display join-h2" data-i18n="pc_join_heading">一起<br>打球</h2>
+
+                <div class="join-qq">
+                    <p class="join-qq-label" data-i18n="pc_qq_label">QQ 群</p>
+                    <p class="num join-qq-num">760667083</p>
+                </div>
+
+                <div class="join-btns">
+                    <button type="button" class="copy-btn press" id="pcCopyQqBtn">
+                        <span class="copy-btn-txt" id="pcCopyQqTxt">复制群号</span>
+                    </button>
+                    <button type="button" class="join-signup-btn press" id="pcJoinSignupBtn" data-i18n="pc_signup">报名</button>
+                </div>
+
+                <div class="join-foot">
+                    <img class="join-qr" src="Assets/images/qr-code.jpg" alt="QQ 群二维码" data-i18n-alt="pc_qr_alt" width="148" height="148" loading="lazy">
+                    <p class="display join-venue">
+                        <span class="join-venue-sq" aria-hidden="true"></span>
+                        <span class="join-venue-txt" data-i18n="pc_venue">体育馆三楼</span>
+                    </p>
+                </div>
+            </section>
+        </main>
+
+        <!-- 10. Footer -->
+        <footer class="site-footer" data-nav="ink">
+            <div class="footer-info">
+                <p class="footer-info-name">WFLS Table Tennis Club</p>
+                <p class="footer-info-line"><span data-i18n="pc_footer_school">武汉外国语学校</span> · <span data-i18n="pc_footer_location">湖北省武汉市</span></p>
+                <p class="footer-info-motto" data-i18n="pc_footer_motto">挥拍逐梦，旋转青春</p>
+            </div>
+            <div class="footer-cols">
+                <nav class="footer-col" aria-label="社团" data-i18n-aria="pc_footer_col_club">
+                    <h3 class="footer-col-title"><span class="footer-col-mark" aria-hidden="true"></span><span data-i18n="pc_footer_col_club">社团</span></h3>
+                    <ul class="footer-col-list">
+                        <li><a href="#pcHome" data-i18n="pc_footer_home">首页</a></li>
+                        <li><a href="news.html" data-i18n="pc_footer_news">动态</a></li>
+                        <li><a href="competitions.html" data-i18n="pc_footer_comps">赛事</a></li>
+                        <li><a href="members.html" data-i18n="pc_footer_members">社团骨干</a></li>
+                        <li><a href="season-review.html" data-i18n="pc_footer_season_review">赛季总结</a></li>
+                    </ul>
+                </nav>
+                <nav class="footer-col" aria-label="数据" data-i18n-aria="pc_footer_col_data">
+                    <h3 class="footer-col-title"><span class="footer-col-mark" aria-hidden="true"></span><span data-i18n="pc_footer_col_data">数据</span></h3>
+                    <ul class="footer-col-list">
+                        <li><a href="ranking.html" data-i18n="pc_footer_rankings">排行榜</a></li>
+                        <li><a href="data_viz.html" data-i18n="pc_footer_data_viz">数据可视化</a></li>
+                        <li><a href="personal_stats.html" data-i18n="pc_footer_personal">个人数据</a></li>
+                        <li><a href="data_scale.html" data-i18n="pc_footer_data_scale">数据规模</a></li>
+                        <li><a href="wtt_ranking.html" data-i18n="pc_footer_wtt_rank">WTT 排行</a></li>
+                        <li><a href="wtt_dataviz.html" data-i18n="pc_footer_wtt_viz">WTT 数据可视化</a></li>
+                    </ul>
+                </nav>
+                <nav class="footer-col" aria-label="信息" data-i18n-aria="pc_footer_col_info">
+                    <h3 class="footer-col-title"><span class="footer-col-mark" aria-hidden="true"></span><span data-i18n="pc_footer_col_info">信息</span></h3>
+                    <ul class="footer-col-list">
+                        <li><a href="submit.html" data-i18n="pc_footer_submit">提交战绩</a></li>
+                        <li><a href="qa.html" data-i18n="pc_footer_qa">常见问题</a></li>
+                        <li><a href="changelog.html" data-i18n="pc_footer_changelog">更新日志</a></li>
+                        <li><a href="docs.html" data-i18n="pc_footer_docs">网站文档</a></li>
+                        <!-- 暂时隐藏：裁判特训入口（恢复时取消注释） -->
+                        <!-- <li><a href="umpire-training.html" data-i18n="pc_footer_umpire">裁判培训</a></li> -->
+                        <li><a href="contact.html" data-i18n="pc_footer_contact">联系我们</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p aria-hidden="true" class="num footer-giant">WFLS</p>
+            <div class="footer-sub">
+                <p class="footer-brand">
+                    <span class="footer-dot" aria-hidden="true"></span>
+                    <span data-i18n="pc_footer_brand">武汉外国语学校乒乓球社团</span>
+                </p>
+                <a href="tt_game/index.html" class="footer-egg" data-i18n="pc_footer_egg">3D 乒乓 ↗</a>
+            </div>
+            <div class="footer-bottom">
+                <span data-i18n="pc_footer_copy">© 2026 WFLS Table Tennis Club. All rights reserved.</span>
+                <div class="footer-bottom-links">
+                    <a href="#pcPhilosophy" data-i18n="pc_footer_philosophy">社团理念</a>
+                    <a href="qa.html" data-i18n="pc_footer_rules">积分规则</a>
+                    <a href="https://github.com/yglalpavir/wfls-tt-club" target="_blank" rel="noopener" data-i18n="pc_footer_github">GitHub ↗</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 底部悬浮 Dock -->
+    <nav class="dock-wrap" aria-label="主导航" data-i18n-aria="pc_dock_aria">
+        <ul class="dock-list">
+            <li>
+                <a href="#pcHome" class="dock-btn active" id="pcDockHome" aria-current="page">
+                    <span class="dock-pill" aria-hidden="true"></span>
+                    <span data-i18n="pc_dock_home">首页</span>
+                </a>
+            </li>
+            <li><a href="ranking.html" class="dock-btn press"><span data-i18n="pc_dock_rank">排行</span></a></li>
+            <li><a href="competitions.html" class="dock-btn press"><span data-i18n="pc_dock_comps">赛事</span></a></li>
+            <li><a href="news.html" class="dock-btn press"><span data-i18n="pc_dock_news">动态</span></a></li>
+        </ul>
+    </nav>
+
+    <!-- 加入 Sheet -->
+    <div class="sheet-overlay" id="pcJoinSheet" role="dialog" aria-modal="true" aria-label="加入我们" data-i18n-aria="pc_sheet_join_aria">
+        <div class="sheet-panel">
+            <div class="sheet-head-blue">
+                <svg style="position:absolute;top:-40px;left:-40px;width:160px;height:160px;color:rgba(255,255,255,0.1);pointer-events:none" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="50"/></svg>
+                <button type="button" class="sheet-close" data-close aria-label="关闭" data-i18n-aria="pc_sheet_close_aria">&times;</button>
+                <h2 class="display" style="position:relative;font-size:48px" data-i18n="pc_sheet_join_heading">一起打球</h2>
+                <p style="position:relative;margin-top:10px;font-size:14px;font-weight:700;opacity:0.85" data-i18n="pc_qq_label">QQ 群</p>
+                <p class="num sheet-qq-num" style="position:relative">760667083</p>
+            </div>
+            <div class="sheet-body">
+                <div class="sheet-qr-row" style="margin-top:0">
+                    <img src="Assets/images/qr-code.jpg" alt="社团QQ群二维码" data-i18n-alt="pc_sheet_qr_alt">
+                    <div>
+                        <p style="font-weight:700;font-size:16px" data-i18n="pc_sheet_join_text">扫码加入社团 QQ 群</p>
+                        <p class="sheet-venue-sub" data-i18n="pc_sheet_venue">体育馆三楼 · 武汉外国语学校乒乓球馆</p>
+                        <button type="button" class="press" id="pcSheetCopyBtn" style="margin-top:10px;height:38px;padding:0 18px;border-radius:999px;background:var(--color-blue);color:#fff;font-size:14px;font-weight:700">复制群号</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 更多导航 Sheet -->
+    <div class="sheet-overlay" id="pcMenuSheet" role="dialog" aria-modal="true" aria-label="全站导航" data-i18n-aria="pc_menu_aria">
+        <div class="sheet-panel">
+            <div class="sheet-handle"></div>
+            <div class="sheet-body">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                    <h2 class="display" style="font-size:28px" data-i18n="pc_menu_heading">全站导航</h2>
+                    <button type="button" data-close style="font-size:24px;padding:4px 10px" aria-label="关闭" data-i18n-aria="pc_sheet_close_aria">&times;</button>
+                </div>
+                <div class="sheet-menu-list">
+                    <a href="ranking.html"><span data-i18n="pc_menu_rank">积分排行</span><span>→</span></a>
+                    <a href="competitions.html"><span data-i18n="pc_menu_comps">赛事信息</span><span>→</span></a>
+                    <a href="news.html"><span data-i18n="pc_menu_news">社团动态</span><span>→</span></a>
+                    <a href="data_viz.html"><span data-i18n="pc_menu_viz">数据可视化</span><span>→</span></a>
+                    <a href="personal_stats.html"><span data-i18n="pc_menu_personal">个人数据</span><span>→</span></a>
+                    <a href="submit.html"><span data-i18n="pc_menu_submit">提交战绩</span><span>→</span></a>
+                    <a href="members.html"><span data-i18n="nav_members">社团骨干</span><span>→</span></a>
+                    <a href="season-review.html"><span data-i18n="nav_season_review">赛季总结</span><span>→</span></a>
+                    <a href="qa.html"><span data-i18n="pc_menu_qa">常见问题 / 规则</span><span>→</span></a>
+                    <a href="contact.html"><span data-i18n="nav_contact">联系我们</span><span>→</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全屏搜索层 -->
+    <div class="search-panel" id="pcSearchPanel" role="dialog" aria-modal="true" aria-label="搜索" data-i18n-aria="nav_aria_search">
+        <div class="sp-bar">
+            <input type="text" class="sp-input" id="pcSpInput" placeholder="搜索球员、动态、赛事..." data-i18n-placeholder="pc_search_placeholder" autocomplete="off">
+            <button type="button" id="pcSpClose" style="font-weight:700;color:var(--color-blue);padding:6px 8px" data-i18n="pc_cancel">取消</button>
+        </div>
+        <div class="sp-body" id="pcSpBody"></div>
+    </div>
+
+    </div>
     <!-- 导航栏 -->
     <script src="js/shared-partials.js" data-partial="nav"></script>
 
@@ -222,6 +656,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
     <script src="js/common.js"></script>
+    <script src="js/mobile-shell.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/score-engine.js"></script>
+    <script src="js/index-plan-c.js"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous">
     <link rel="stylesheet" href="style.css">
     <style>
@@ -235,9 +235,13 @@
             .hub-card { padding: 24px; }
         }
     </style>
+    <link rel="stylesheet" href="css/mobile-shell.css">
 </head>
 <body class="wtt-hub-page">
 <noscript><div style="padding:10px;text-align:center;background:#b91c1c;color:#fff;font-size:0.9rem;">本站需要启用 JavaScript 才能加载排名与内容数据。This site requires JavaScript to load data.</div></noscript>
+
+    <!-- mobile shell (custom chrome) -->
+    <script src="js/shared-partials.js" data-partial="mobile-shell"></script>
 
     <!-- 顶部导航（与全站一致） -->
     <nav class="navbar" id="navbar">
@@ -312,6 +316,7 @@
 
     <script>window.__WFLS_DISABLE_SEARCH__ = true;</script>
     <script defer src="js/common.js"></script>
+    <script defer src="js/mobile-shell.js"></script>
     <script defer src="js/wtt_common.js"></script>
     <script>
         // 🔥 上方两个外部脚本已加 defer（DOMContentLoaded 前按序执行完毕）；
@@ -464,5 +469,6 @@
         })();
         });   // end DOMContentLoaded
     </script>
+    <script src="js/shared-partials.js" data-partial="mobile-footer"></script>
 </body>
 </html>

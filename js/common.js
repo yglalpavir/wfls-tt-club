@@ -164,7 +164,7 @@ const i18n = {
         pp_doubles_title: "双打战绩", pp_doubles_partner: "搭档", pp_doubles_summary: "双打共 {n} 场，胜 {w} 场，胜率 {r}%",
         tag_match: "赛事", tag_training: "训练", tag_notice: "公告", tag_event: "活动", tag_daily: "日常", tag_upcoming: "即将开始", tag_result: "比赛结果", tag_live: "进行中",
         filter_all: "全部",
-        detail_page_title: "详情 | WFLS Table Tennis Club", detail_back: "返回列表", detail_version_updated: "更新于 {date}", detail_version_list: "历史版本", detail_version_view: "查看", detail_version_viewing: "正在查看 v{version}（更新于 {date}）", detail_version_back: "返回 v{version}", pdf_preview_btn: "预览PDF", pdf_download_btn: "下载PDF", detail_loading: "内容加载中…", detail_not_found: "未找到内容", detail_load_fail: "加载失败，请稍后重试", detail_load_fail_hint: "内容可能已被移除，或网络出现异常。", detail_retry: "重试",
+        detail_page_title: "详情 | WFLS Table Tennis Club", detail_back: "返回列表", detail_version_updated: "更新于 {date}", detail_version_list: "历史版本", detail_version_view: "查看", detail_version_viewing: "正在查看 v{version}（更新于 {date}）", detail_version_back: "返回 v{version}", pdf_preview_btn: "预览PDF", pdf_download_btn: "下载PDF", detail_loading: "内容加载中…", detail_not_found: "未找到内容", detail_load_fail: "加载失败，请稍后重试", detail_load_fail_hint: "内容可能已被移除，或网络出现异常。", detail_retry: "重试", mp_news_title: "动态", mp_comp_title: "赛事", mp_back_news: "动态", mp_back_comp: "赛事", mp_back_qa: "问答", mp_empty: "暂无内容", mp_bye: "轮空", mp_champion: "冠军", mp_cochampion: "并列冠军", mp_final4: "四强", mp_runnerup: "亚军", mp_rounds_aria: "轮次",
         search_placeholder: "搜索新闻、赛事、成员、排名、更新日志...", search_no_results: "未找到相关结果", search_type_news: "新闻", search_type_competition: "赛事", search_type_member: "成员", search_type_ranking: "排名", search_type_qa: "问答", search_type_changelog: "更新日志",
         qa_page_title: "常见问题 | WFLS Table Tennis Club", qa_hero_tag: "Q&A", qa_hero_title: "常见问题", qa_hero_desc: "加入社团 / 活动安排 / 积分系统 / 比赛报名", qa_list_tag: "All Q&A", qa_list_title: "全部问答",
         pagination_prev: "上一页", pagination_next: "下一页", pagination_info: "第 {current} 页，共 {total} 页",
@@ -844,6 +844,68 @@ const i18n = {
         ut_pass_title: "特训通过！", ut_fail_title: "继续加油！",
         ut_result_detail: "答对 {c} / {t} 题 · 评级：<strong>{rank}</strong>",
         ut_new_best: "新纪录！", ut_restart: "再来一轮", ut_back_home: "返回首页",
+        ms_brand_cn: "乒乓",
+        ms_aria_home: "首页",
+        ms_aria_more: "更多页面",
+        ms_search_aria: "搜索",
+        ms_dock_aria: "主导航",
+        ms_dock_home: "首页",
+        ms_dock_rank: "排行",
+        ms_dock_comps: "赛事",
+        ms_dock_news: "动态",
+        ms_menu_aria: "全站导航",
+        ms_menu_heading: "全站导航",
+        ms_menu_rank: "积分排行",
+        ms_menu_comps: "赛事信息",
+        ms_menu_news: "社团动态",
+        ms_menu_viz: "数据可视化",
+        ms_menu_personal: "个人数据",
+        ms_menu_submit: "提交战绩",
+        ms_menu_qa: "常见问题 / 规则",
+        ms_menu_contact: "联系我们",
+        ms_menu_join: "加入我们 · QQ 群 760667083",
+        ms_menu_more: "更多页面",
+        ms_menu_scale: "数据规模",
+        ms_menu_wtt: "WTT 专区",
+        ms_join_aria: "加入我们",
+        ms_join_heading: "一起打球",
+        ms_qq_label: "QQ 群",
+        ms_join_text: "扫码加入社团 QQ 群",
+        ms_venue: "体育馆三楼 · 武汉外国语学校乒乓球馆",
+        ms_qr_alt: "社团QQ群二维码",
+        ms_copy_qq: "复制群号",
+        ms_copied: "已复制 ✓",
+        ms_close: "关闭",
+        ms_cancel: "取消",
+        pc_footer_rankings: "排行榜",
+        pc_footer_comps: "赛事",
+        pc_footer_news: "动态",
+        pc_footer_rules: "积分规则",
+        pc_footer_brand: "武汉外国语学校乒乓球社团",
+        pc_footer_egg: "3D 乒乓 ↗",
+        pc_footer_school: "武汉外国语学校",
+        pc_footer_location: "湖北省武汉市",
+        pc_footer_motto: "挥拍逐梦，旋转青春",
+        pc_footer_col_club: "社团",
+        pc_footer_col_data: "数据",
+        pc_footer_col_info: "信息",
+        pc_footer_home: "首页",
+        pc_footer_members: "社团骨干",
+        pc_footer_season_review: "赛季总结",
+        pc_footer_data_viz: "数据可视化",
+        pc_footer_personal: "个人数据",
+        pc_footer_data_scale: "数据规模",
+        pc_footer_wtt_rank: "WTT 排行",
+        pc_footer_wtt_viz: "WTT 数据可视化",
+        pc_footer_submit: "提交战绩",
+        pc_footer_qa: "常见问题",
+        pc_footer_changelog: "更新日志",
+        pc_footer_docs: "网站文档",
+        pc_footer_umpire: "裁判培训",
+        pc_footer_contact: "联系我们",
+        pc_footer_philosophy: "社团理念",
+        pc_footer_copy: "© 2026 WFLS Table Tennis Club. All rights reserved.",
+        pc_footer_github: "GitHub ↗",
         ut_load_fail: "题库加载失败，请稍后再试。", ut_reload: "重新加载"
     },
     en: {
@@ -875,7 +937,7 @@ const i18n = {
         pp_doubles_title: "Doubles Record", pp_doubles_partner: "Partner", pp_doubles_summary: "{n} doubles matches, {w} wins ({r}% win rate)",
         tag_match: "Match", tag_training: "Training", tag_notice: "Notice", tag_event: "Event", tag_daily: "Daily", tag_upcoming: "Upcoming", tag_result: "Result", tag_live: "Live",
         filter_all: "All",
-        detail_page_title: "Details | WFLS Table Tennis Club", detail_back: "Back to List", detail_version_updated: "Updated {date}", detail_version_list: "Version History", detail_version_view: "View", detail_version_viewing: "Viewing v{version} (updated {date})", detail_version_back: "Back to v{version}", pdf_preview_btn: "Preview PDF", pdf_download_btn: "Download PDF", detail_loading: "Loading content…", detail_not_found: "Content not found", detail_load_fail: "Failed to load. Please try again.", detail_load_fail_hint: "The content may have been removed, or a network error occurred.", detail_retry: "Retry",
+        detail_page_title: "Details | WFLS Table Tennis Club", detail_back: "Back to List", detail_version_updated: "Updated {date}", detail_version_list: "Version History", detail_version_view: "View", detail_version_viewing: "Viewing v{version} (updated {date})", detail_version_back: "Back to v{version}", pdf_preview_btn: "Preview PDF", pdf_download_btn: "Download PDF", detail_loading: "Loading content…", detail_not_found: "Content not found", detail_load_fail: "Failed to load. Please try again.", detail_load_fail_hint: "The content may have been removed, or a network error occurred.", detail_retry: "Retry", mp_news_title: "News", mp_comp_title: "Competitions", mp_back_news: "News", mp_back_comp: "Competitions", mp_back_qa: "Q&A", mp_empty: "Nothing here yet", mp_bye: "Bye", mp_champion: "Champion", mp_cochampion: "Co-Champions", mp_final4: "Final Four", mp_runnerup: "Runner-up", mp_rounds_aria: "Rounds",
         search_placeholder: "Search news, competitions, members, rankings, changelog...", search_no_results: "No results found", search_type_news: "News", search_type_competition: "Competition", search_type_member: "Member", search_type_ranking: "Ranking", search_type_qa: "Q&A", search_type_changelog: "Changelog",
         qa_page_title: "Q&A | WFLS Table Tennis Club", qa_hero_tag: "Q&A", qa_hero_title: "Q&A", qa_hero_desc: "Join / Schedule / Ranking / Registration", qa_list_tag: "All Q&A", qa_list_title: "All Q&A",
         pagination_prev: "Previous", pagination_next: "Next", pagination_info: "Page {current} of {total}",
@@ -1555,6 +1617,68 @@ const i18n = {
         ut_pass_title: "Training passed!", ut_fail_title: "Keep going!",
         ut_result_detail: "{c} / {t} correct · Rank: <strong>{rank}</strong>",
         ut_new_best: "New personal best!", ut_restart: "Play again", ut_back_home: "Back to home",
+        ms_brand_cn: "TT",
+        ms_aria_home: "Home",
+        ms_aria_more: "More pages",
+        ms_search_aria: "Search",
+        ms_dock_aria: "Main navigation",
+        ms_dock_home: "Home",
+        ms_dock_rank: "Rank",
+        ms_dock_comps: "Events",
+        ms_dock_news: "News",
+        ms_menu_aria: "All pages",
+        ms_menu_heading: "All Pages",
+        ms_menu_rank: "Rankings",
+        ms_menu_comps: "Competitions",
+        ms_menu_news: "News",
+        ms_menu_viz: "Data Viz",
+        ms_menu_personal: "Personal Stats",
+        ms_menu_submit: "Submit Results",
+        ms_menu_qa: "Q&A / Rules",
+        ms_menu_contact: "Contact",
+        ms_menu_join: "Join us · QQ group 760667083",
+        ms_menu_more: "More pages",
+        ms_menu_scale: "Data Scale",
+        ms_menu_wtt: "WTT Hub",
+        ms_join_aria: "Join us",
+        ms_join_heading: "Come Play",
+        ms_qq_label: "QQ Group",
+        ms_join_text: "Scan to join the club QQ group",
+        ms_venue: "Gymnasium 3F · WFLS Table Tennis Hall",
+        ms_qr_alt: "Club QQ group QR code",
+        ms_copy_qq: "Copy group ID",
+        ms_copied: "Copied ✓",
+        ms_close: "Close",
+        ms_cancel: "Cancel",
+        pc_footer_rankings: "Rankings",
+        pc_footer_comps: "Competitions",
+        pc_footer_news: "News",
+        pc_footer_rules: "Ranking Rules",
+        pc_footer_brand: "WFLS Table Tennis Club",
+        pc_footer_egg: "3D Table Tennis ↗",
+        pc_footer_school: "Wuhan Foreign Languages School",
+        pc_footer_location: "Wuhan, Hubei, China",
+        pc_footer_motto: "Swing for dreams, spin for youth",
+        pc_footer_col_club: "Club",
+        pc_footer_col_data: "Data",
+        pc_footer_col_info: "Information",
+        pc_footer_home: "Home",
+        pc_footer_members: "Core Members",
+        pc_footer_season_review: "Season Review",
+        pc_footer_data_viz: "Data Viz",
+        pc_footer_personal: "Personal Stats",
+        pc_footer_data_scale: "Data Scale",
+        pc_footer_wtt_rank: "WTT Rankings",
+        pc_footer_wtt_viz: "WTT Data Viz",
+        pc_footer_submit: "Submit Results",
+        pc_footer_qa: "Q&A",
+        pc_footer_changelog: "Changelog",
+        pc_footer_docs: "Docs",
+        pc_footer_umpire: "Umpire Training",
+        pc_footer_contact: "Contact",
+        pc_footer_philosophy: "Philosophy",
+        pc_footer_copy: "© 2026 WFLS Table Tennis Club. All rights reserved.",
+        pc_footer_github: "GitHub ↗",
         ut_load_fail: "The question bank could not be loaded, please try again later.", ut_reload: "Reload"
     }
 };
@@ -1630,6 +1754,8 @@ function setLanguage(lang) {
     if (typeof dataVizChordReapplyI18n === 'function') dataVizChordReapplyI18n();
     if (typeof sbLogReapplyI18n === 'function') sbLogReapplyI18n();
     if (typeof indexPlanCReapplyI18n === 'function') indexPlanCReapplyI18n();
+    if (typeof mobileShellReapplyI18n === 'function') mobileShellReapplyI18n();
+    if (typeof mobilePagesReapplyI18n === 'function') mobilePagesReapplyI18n();
 }
 async function updateHeroLastUpdated() { const el = document.getElementById('heroLastUpdated'); if (!el) return; const cached = safeStorage.get('wfls-last-updated'); if (cached) { try { const cd = JSON.parse(cached); if (cd.date && (Date.now() - cd.ts) < 3600000) { el.textContent = currentLang === 'zh' ? `上次更新：${cd.date}` : `Last updated: ${cd.date}`; return; } } catch(e) {} } try { const res = await fetch('https://api.github.com/repos/yglalpavir/wfls-tt-club/commits?per_page=1'); if (res.ok) { const commits = await res.json(); if (commits && commits.length > 0) { const d = new Date(commits[0].commit.committer.date); const ds = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); safeStorage.set('wfls-last-updated', JSON.stringify({ date: ds, ts: Date.now() })); el.textContent = currentLang === 'zh' ? `上次更新：${ds}` : `Last updated: ${ds}`; return; } } } catch(e) { console.warn('GitHub API failed, fallback to about.json'); } if (aboutData && aboutData.lastUpdated) { el.textContent = currentLang === 'zh' ? `上次更新：${aboutData.lastUpdated}` : `Last updated: ${aboutData.lastUpdated}`; } }
 function updateRankingHeaders() { document.querySelectorAll('.ranking-table-full th[data-i18n]').forEach(th => { const key = th.getAttribute('data-i18n'); if (i18n[currentLang] && i18n[currentLang][key]) th.innerHTML = i18n[currentLang][key] + ' <span class="sort-arrow"></span>'; }); }
@@ -1981,6 +2107,8 @@ async function exportDomNodeAsImage(node, opts) {
 
 function initSearch() {
     if (!searchToggle || !searchOverlay || !searchInput) return;
+    if (searchToggle.dataset.searchBound === '1') return;
+    searchToggle.dataset.searchBound = '1';
     searchToggle.addEventListener('click', () => { searchOverlay.classList.add('active'); body.style.overflow = 'hidden'; setTimeout(() => searchInput.focus(), 300); });
     function cs() { searchOverlay.classList.remove('active'); body.style.overflow = ''; searchInput.value = ''; searchClear.style.display = 'none'; showSearchPlaceholder(); }
     searchClose.addEventListener('click', cs); searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) cs(); });
@@ -3288,12 +3416,18 @@ function renderDetailVersion(type, item) {
     const container = document.getElementById('detailVersion');
     if (!container) return;
     container.innerHTML = '';
+    container.classList.remove('is-viewing');
     const vinfo = getVersionInfo(item);
     const t = Object.assign({}, VERSION_I18N_DEFAULTS, i18n[currentLang] || {});
     if (!vinfo.updatedAt && !vinfo.old.length) { container.style.display = 'none'; return; }
     container.style.display = '';
     const entry = document.createElement('button');
+    entry.type = 'button';
     entry.className = 'detail-version-entry' + (vinfo.old.length ? ' has-history' : '');
+    if (vinfo.old.length) {
+        entry.setAttribute('aria-haspopup', 'true');
+        entry.setAttribute('aria-expanded', 'false');
+    }
     entry.innerHTML = `<span class="detail-version-ver">v${escapeHtml(String(vinfo.current))}</span>${vinfo.updatedAt ? '<span class="detail-version-updated">' + escapeHtml(t.detail_version_updated.replace('{date}', String(vinfo.updatedAt))) + '</span>' : ''}${vinfo.old.length ? '<i class="fa-solid fa-chevron-down"></i>' : ''}`;
     container.appendChild(entry);
     if (!vinfo.old.length) return;
@@ -3309,21 +3443,52 @@ function renderDetailVersion(type, item) {
     vinfo.old.forEach(snap => {
         const li = document.createElement('li');
         li.className = 'detail-version-item';
-        li.innerHTML = `<span class="detail-version-item-ver">v${escapeHtml(String(snap.version || '?'))}</span><span class="detail-version-item-date">${escapeHtml(String(snap.updatedAt || ''))}</span><span class="detail-version-item-title">${escapeHtml(String(snap.title || ''))}</span>`;
+        const snapTitle = currentLang === 'en' ? (snap.title_en || item.title_en || snap.title || '') : (snap.title || '');
+        li.innerHTML = `<span class="detail-version-item-ver">v${escapeHtml(String(snap.version || '?'))}</span><span class="detail-version-item-date">${escapeHtml(String(snap.updatedAt || ''))}</span><span class="detail-version-item-title">${escapeHtml(String(snapTitle))}</span>`;
         const vb = document.createElement('button');
         vb.className = 'detail-version-view';
+        vb.type = 'button';
         vb.textContent = t.detail_version_view;
-        vb.addEventListener('click', () => { dropdown.style.display = 'none'; viewHistoryVersion(snap); });
+        vb.addEventListener('click', () => {
+            closeDropdown();
+            viewHistoryVersion(snap);
+        });
         li.appendChild(vb);
         list.appendChild(li);
     });
     dropdown.appendChild(list);
     container.appendChild(dropdown);
-    entry.addEventListener('click', () => { dropdown.style.display = dropdown.style.display === 'none' ? '' : 'none'; });
-    if (_detailVersionCloseHandler) document.removeEventListener('click', _detailVersionCloseHandler);
-    const closeHandler = (e) => { if (!container.contains(e.target)) { dropdown.style.display = 'none'; document.removeEventListener('click', closeHandler); _detailVersionCloseHandler = null; } };
-    _detailVersionCloseHandler = closeHandler;
-    document.addEventListener('click', closeHandler);
+    if (_detailVersionCloseHandler) {
+        document.removeEventListener('click', _detailVersionCloseHandler);
+        _detailVersionCloseHandler = null;
+    }
+    let closeHandler = null;
+    const closeDropdown = () => {
+        dropdown.style.display = 'none';
+        entry.setAttribute('aria-expanded', 'false');
+        if (closeHandler && _detailVersionCloseHandler === closeHandler) {
+            document.removeEventListener('click', closeHandler);
+            _detailVersionCloseHandler = null;
+        }
+    };
+    const openDropdown = () => {
+        dropdown.style.display = '';
+        entry.setAttribute('aria-expanded', 'true');
+        if (_detailVersionCloseHandler) document.removeEventListener('click', _detailVersionCloseHandler);
+        _detailVersionCloseHandler = closeHandler;
+        document.addEventListener('click', closeHandler);
+    };
+    closeHandler = (e) => {
+        if (!container.contains(e.target)) closeDropdown();
+    };
+    entry.addEventListener('click', () => {
+        if (dropdown.style.display === 'none') openDropdown(); else closeDropdown();
+    });
+    entry.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dropdown.style.display !== 'none') {
+            closeDropdown();
+        }
+    });
 }
 
 async function viewHistoryVersion(snap) {
@@ -3341,7 +3506,7 @@ async function viewHistoryVersion(snap) {
     }
     const type = detailState.type, item = detailState.item;
     const bodyText = await resolveItemContent(type, snap);
-    document.getElementById('detailTitle').textContent = snap.title || '';
+    document.getElementById('detailTitle').textContent = currentLang === 'en' ? (snap.title_en || item.title_en || snap.title || '') : (snap.title || '');
     document.getElementById('detailDate').textContent = snap.date || '';
     const contentSection = document.getElementById('detailContent');
     const usedMediaRefs = contentSection ? renderDetailBody(contentSection, bodyText, snap.media) : null;
@@ -3352,6 +3517,7 @@ async function viewHistoryVersion(snap) {
     if (!container) return;
     container.innerHTML = '';
     container.style.display = '';
+    container.classList.add('is-viewing');
     const t = Object.assign({}, VERSION_I18N_DEFAULTS, i18n[currentLang] || {});
     const vinfo = getVersionInfo(item);
     const banner = document.createElement('div');

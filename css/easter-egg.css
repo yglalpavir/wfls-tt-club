@@ -1,0 +1,308 @@
+/* ========================================
+   easter-egg.css - 排名页 WTT 彩蛋入口
+   Plan C 视觉语言：纯蓝实心大卡、白字、3px 直角、白圆图标、细线徽章、白色胶囊按钮。
+   覆盖只读的 style.css 旧金色样式，不修改 style.css。
+   ======================================== */
+
+/* 仅在移动端覆盖旧样式；PC 端保持 style.css 原有样式 */
+@media (max-width: 768px) {
+.wtt-easter-egg-section {
+    position: relative;
+    padding: clamp(30px, 5vw, 48px) 0;
+    background: var(--bg-white);
+}
+
+html.dark-mode .wtt-easter-egg-section,
+body.dark-mode .wtt-easter-egg-section {
+    background: var(--bg-light);
+}
+
+.wtt-easter-egg-card,
+.wtt-easter-egg-card.glass-card,
+.wtt-easter-egg-card.glass-card:hover {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 26px;
+    border: 0;
+    border-radius: 3px;
+    background: #0b3be6;
+    color: #ffffff;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transform: none;
+    overflow: hidden;
+    text-align: left;
+    cursor: default;
+    transition: none;
+}
+
+.wtt-easter-egg-card::after {
+    content: "";
+    position: absolute;
+    top: -58px;
+    right: -44px;
+    width: 148px;
+    height: 148px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.wtt-easter-egg-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+.wtt-egg-visual {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    flex: 0 0 auto;
+}
+
+.wtt-egg-icon-ring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #0b3be6;
+    box-shadow: none;
+    animation: none;
+}
+
+.wtt-egg-icon {
+    font-size: 22px;
+    line-height: 1;
+    color: #0b3be6;
+    transform: rotate(-8deg);
+}
+
+.wtt-egg-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    border-radius: 999px;
+    background: transparent;
+    color: #ffffff;
+    font-family: var(--font-en, 'Poppins', sans-serif);
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.wtt-egg-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+}
+
+.wtt-egg-title {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-cn, 'Noto Sans SC', sans-serif);
+    font-size: 1.42rem;
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+}
+
+.wtt-egg-desc {
+    margin: 6px 0 0;
+    padding: 0;
+    font-family: var(--font-cn, 'Noto Sans SC', sans-serif);
+    font-size: 0.86rem;
+    font-weight: 500;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.76);
+}
+
+.wtt-egg-btn,
+a.wtt-egg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    height: 42px;
+    margin: 0;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #0b3be6;
+    font-family: var(--font-cn, 'Noto Sans SC', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: none;
+    filter: none;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s var(--ms-ease-apple, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.wtt-egg-btn i {
+    font-size: 12px;
+    line-height: 1;
+    color: #0b3be6;
+    transition: transform 0.2s var(--ms-ease-apple, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.wtt-egg-btn:hover,
+a.wtt-egg-btn:hover {
+    background: #e7ebfc;
+    color: #0b3be6;
+    box-shadow: none;
+    filter: none;
+    transform: translateY(-1px);
+}
+
+.wtt-egg-btn:hover i,
+a.wtt-egg-btn:hover i {
+    transform: translateX(3px);
+}
+
+.wtt-egg-btn:active,
+a.wtt-egg-btn:active {
+    background: #dbe3fb;
+    transform: scale(0.98);
+}
+
+.wtt-egg-btn:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+}
+}
+
+@media (max-width: 768px) {
+    .wtt-easter-egg-section {
+        padding: 30px 0 36px;
+        background: var(--bg-white);
+    }
+
+    body.ms-enabled .wtt-easter-egg-section {
+        background: var(--ms-paper);
+    }
+
+    .wtt-easter-egg-section .container {
+        box-sizing: border-box;
+        max-width: 480px;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .wtt-easter-egg-card,
+    .wtt-easter-egg-card.glass-card,
+    .wtt-easter-egg-card.glass-card:hover {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 16px;
+        max-width: none;
+        min-height: 292px;
+        padding: 24px;
+        border-radius: 3px;
+    }
+
+    .wtt-easter-egg-card::after {
+        top: -42px;
+        right: -36px;
+        width: 118px;
+        height: 118px;
+    }
+
+    .wtt-egg-visual {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+    }
+
+    .wtt-egg-icon-ring {
+        width: 48px;
+        height: 48px;
+    }
+
+    .wtt-egg-icon {
+        font-size: 20px;
+    }
+
+    .wtt-egg-badge {
+        padding: 5px 10px;
+        font-size: 10.5px;
+    }
+
+    .wtt-egg-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        margin: 2px 0 0;
+    }
+
+    .wtt-egg-title {
+        font-family: var(--ms-font-display, var(--font-cn, 'Noto Sans SC', sans-serif));
+        font-size: 27px;
+        font-weight: 800;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+    }
+
+    .wtt-egg-desc {
+        margin-top: 8px;
+        font-family: var(--ms-font, var(--font-cn, 'Noto Sans SC', sans-serif));
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.76);
+    }
+
+    .wtt-egg-btn,
+    a.wtt-egg-btn {
+        width: auto;
+        align-self: flex-start;
+        justify-content: center;
+        height: 42px;
+        padding: 0 18px;
+        margin-top: 2px;
+        font-family: var(--ms-font, var(--font-cn, 'Noto Sans SC', sans-serif));
+        font-size: 14px;
+        font-weight: 700;
+    }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+    .wtt-egg-btn,
+    .wtt-egg-btn i {
+        transition: none !important;
+    }
+
+    .wtt-egg-btn:hover,
+    .wtt-egg-btn:active,
+    a.wtt-egg-btn:hover,
+    a.wtt-egg-btn:active,
+    .wtt-egg-btn:hover i {
+        transform: none;
+    }
+}

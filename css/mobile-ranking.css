@@ -1,0 +1,836 @@
+/* ========================================
+   mobile-ranking.css - 排名页移动端 Plan C 视觉
+   仅作用于 ranking.html（body.ms-enabled.has-mrank）且 <=768px；
+   桌面端与 wtt_ranking.html 保持原有样式。
+   ======================================== */
+
+@media (max-width: 768px) {
+    /* ---------- 页面骨架：白底编辑部式版面 ---------- */
+    body.ms-enabled.has-mrank {
+        background: var(--ms-paper) !important;
+        color: var(--ms-ink);
+    }
+
+    body.ms-enabled.has-mrank .ranking-main-section {
+        background: var(--ms-paper) !important;
+        padding-top: calc(56px + env(safe-area-inset-top) + 26px);
+        padding-bottom: calc(124px + env(safe-area-inset-bottom));
+    }
+
+    body.ms-enabled.has-mrank .ranking-main-section > .container {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        padding-right: calc(20px + env(safe-area-inset-right));
+        padding-left: calc(20px + env(safe-area-inset-left));
+    }
+
+    body.ms-enabled.has-mrank .ranking-layout {
+        display: block;
+    }
+
+    body.ms-enabled.has-mrank .ranking-content {
+        min-width: 0;
+    }
+
+    /* ---------- 报头：超大黑体标题 + 蓝色圆点（对齐 news / competitions 移动版） ---------- */
+    body.ms-enabled.has-mrank .mrank-hero {
+        margin: 0 0 20px;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: var(--ms-ink);
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero-title {
+        margin: 0;
+        padding: 0;
+        color: var(--ms-ink);
+        font-family: var(--ms-font-display);
+        font-size: clamp(56px, 17vw, 76px);
+        font-weight: 900;
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero-title::after {
+        content: '';
+        display: block;
+        width: 14px;
+        height: 14px;
+        margin: 14px 0 0 4px;
+        border-radius: 50%;
+        background: var(--ms-blue);
+    }
+
+    /* ---------- 报头操作行：浅底胶囊按钮 + 下拉菜单 ---------- */
+    body.ms-enabled.has-mrank .mrank-hero-actions {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 18px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero-actions > .export-split {
+        margin-left: 0;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .qa-link-btn,
+    body.ms-enabled.has-mrank .mrank-hero .table-export-btn {
+        box-sizing: border-box;
+        height: 34px;
+        padding: 0 8px;
+        gap: 5px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ms-ink-6);
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0;
+        text-decoration: none;
+        box-shadow: none;
+        transform: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .qa-link-btn i,
+    body.ms-enabled.has-mrank .mrank-hero .table-export-btn i {
+        color: var(--ms-blue);
+        font-size: 11px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .qa-link-btn:hover,
+    body.ms-enabled.has-mrank .mrank-hero .qa-link-btn:focus-visible,
+    body.ms-enabled.has-mrank .mrank-hero .table-export-btn:hover,
+    body.ms-enabled.has-mrank .mrank-hero .table-export-btn:focus-visible,
+    body.ms-enabled.has-mrank .mrank-hero .export-split:hover .qa-link-btn,
+    body.ms-enabled.has-mrank .mrank-hero .export-split:hover .table-export-btn {
+        background: rgba(10, 10, 11, 0.1);
+        color: var(--ms-ink);
+        border-color: transparent;
+        box-shadow: none;
+        transform: none;
+        outline: none;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .qa-link-btn:focus-visible,
+    body.ms-enabled.has-mrank .mrank-hero .table-export-btn:focus-visible {
+        box-shadow: 0 0 0 2px var(--ms-blue);
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .qa-link-btn:active,
+    body.ms-enabled.has-mrank .mrank-hero .table-export-btn:active {
+        transform: none;
+        background: rgba(10, 10, 11, 0.14);
+    }
+
+    /* 分体胶囊：主键 + 箭头拼接 */
+    body.ms-enabled.has-mrank .mrank-hero .export-split .qa-link-btn:first-child,
+    body.ms-enabled.has-mrank .mrank-hero .export-split .table-export-btn:first-child {
+        margin-left: 0;
+        border-radius: 999px 0 0 999px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-split .export-menu-toggle {
+        margin-left: -1px;
+        padding: 0 8px;
+        border-radius: 0 999px 999px 0;
+        gap: 0;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-split .export-menu-toggle i {
+        color: var(--ms-ink-60);
+        font-size: 9px;
+    }
+
+    /* 下拉菜单：纸白浮层，统一贴操作行左缘展开（按钮换行时也不会越出屏幕） */
+    body.ms-enabled.has-mrank .mrank-hero .export-split {
+        position: static;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu {
+        top: calc(100% + 8px);
+        right: auto;
+        left: 0;
+        min-width: 188px;
+        padding: 6px;
+        gap: 2px;
+        border: 1px solid var(--ms-line);
+        border-radius: 14px;
+        background: var(--ms-paper);
+        box-shadow: 0 16px 40px rgba(10, 10, 11, 0.14);
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-item {
+        padding: 10px 12px;
+        border-radius: 9px;
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        text-decoration: none;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-item:hover,
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-item:focus-visible {
+        background: var(--ms-ink-6);
+        color: var(--ms-ink);
+        outline: none;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-custom {
+        gap: 6px;
+        margin-top: 4px;
+        padding: 8px 6px 2px;
+        border-top-color: var(--ms-line);
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-label {
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-input {
+        width: 52px;
+        padding: 5px 6px;
+        border: 1px solid var(--ms-line);
+        border-radius: 8px;
+        background: var(--ms-ink-6);
+        color: var(--ms-ink);
+        font-family: var(--ms-font-jost);
+        font-size: 12px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-input:focus {
+        border-color: var(--ms-blue);
+        box-shadow: 0 0 0 2px var(--ms-tint);
+    }
+
+    body.ms-enabled.has-mrank .mrank-hero .export-menu-go {
+        padding: 7px 11px;
+        border-radius: 9px;
+        background: var(--ms-tint);
+        color: var(--ms-blue);
+        font-family: var(--ms-font);
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    /* ---------- 单打 / 双打：黑色选中胶囊 ---------- */
+    body.ms-enabled.has-mrank .ranking-mode-toggle {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 8px;
+        width: auto;
+        margin: 0 0 12px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    body.ms-enabled.has-mrank .ranking-mode-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ms-ink-6);
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1;
+        box-shadow: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body.ms-enabled.has-mrank .ranking-mode-btn:hover {
+        color: var(--ms-ink);
+    }
+
+    body.ms-enabled.has-mrank .ranking-mode-btn.active {
+        background: #0a0a0b;
+        color: #ffffff;
+        box-shadow: none;
+    }
+
+    body.ms-enabled.has-mrank .ranking-mode-btn.active:hover {
+        color: #ffffff;
+    }
+
+    body.ms-enabled.has-mrank .ranking-mode-btn:focus-visible {
+        outline: 2px solid var(--ms-blue);
+        outline-offset: 2px;
+    }
+
+    /* ---------- 搜索：圆角浅底输入框 ---------- */
+    body.ms-enabled.has-mrank .mrank-deck {
+        gap: 0;
+        margin: 0 0 12px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-search {
+        position: relative;
+    }
+
+    body.ms-enabled.has-mrank .mrank-search-ico {
+        left: 15px;
+        color: var(--ms-ink-60);
+        font-size: 13px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-search input {
+        box-sizing: border-box;
+        width: 100%;
+        height: 44px;
+        padding: 0 42px 0 40px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ms-ink-6);
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 14px;
+        font-weight: 500;
+        outline: none;
+        box-shadow: none;
+        -webkit-appearance: none;
+        appearance: none;
+        transition: box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    body.ms-enabled.has-mrank .mrank-search input::placeholder {
+        color: var(--ms-ink-60);
+        font-weight: 500;
+    }
+
+    body.ms-enabled.has-mrank .mrank-search input:focus {
+        border: 0;
+        box-shadow: inset 0 0 0 1.5px var(--ms-blue);
+    }
+
+    body.ms-enabled.has-mrank .mrank-search-clear {
+        right: 9px;
+        width: 28px;
+        height: 28px;
+        background: transparent;
+        color: var(--ms-ink-60);
+        font-size: 12px;
+    }
+
+    /* ---------- 时间节点：上下细线分隔的横向滑轨 ---------- */
+    body.ms-enabled.has-mrank .mrank-time {
+        margin: 14px 0 12px;
+        padding: 12px 0 10px;
+        border: 0;
+        border-top: 1px solid var(--ms-line);
+        border-bottom: 1px solid var(--ms-line);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-head {
+        gap: 8px;
+        padding: 0 0 8px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-live-dot {
+        width: 6px;
+        height: 6px;
+        background: var(--ms-blue);
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-label {
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-count {
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--ms-tint);
+        color: var(--ms-blue);
+        font-family: var(--ms-font-jost);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-all {
+        height: 32px;
+        padding: 0 6px;
+        gap: 6px;
+        border-radius: 999px;
+        color: var(--ms-blue);
+        font-family: var(--ms-font);
+        font-size: 12px;
+        font-weight: 700;
+        transition: background-color 0.2s ease;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-all i {
+        font-size: 11px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-all:hover {
+        background: var(--ms-ink-6);
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-all:focus-visible {
+        outline: 2px solid var(--ms-blue);
+        outline-offset: 2px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-rail {
+        gap: 4px;
+        padding: 4px 18px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-rail-ind {
+        height: 34px;
+        border-radius: 999px;
+        background: #0a0a0b;
+    }
+
+    body.ms-enabled.has-mrank .mrank-chip {
+        height: 34px;
+        padding: 0 12px;
+        color: var(--ms-ink-60);
+        font-family: var(--ms-font);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    body.ms-enabled.has-mrank .mrank-chip.active {
+        color: #ffffff;
+        font-weight: 700;
+    }
+
+    body.ms-enabled.has-mrank .mrank-chip:focus-visible {
+        outline: 2px solid var(--ms-blue);
+        outline-offset: 2px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-chip-dot {
+        background: var(--ms-ink-60);
+    }
+
+    body.ms-enabled.has-mrank .mrank-chip.is-live .mrank-chip-dot {
+        background: var(--ms-blue);
+    }
+
+    body.ms-enabled.has-mrank .mrank-rail-season {
+        padding: 0 2px 0 6px;
+        color: var(--ms-ink-60);
+        font-family: var(--ms-font-jost);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+    }
+
+    body.ms-enabled.has-mrank .mrank-rail-season::before {
+        background: var(--ms-line);
+    }
+
+    /* ---------- 榜单：细线分隔的行式列表 ---------- */
+    body.ms-enabled.has-mrank .mrank-list-head {
+        margin-top: 10px;
+        padding: 0 2px 10px;
+        box-sizing: border-box;
+    }
+
+    body.ms-enabled.has-mrank .mrank-lh-grid,
+    body.ms-enabled.has-mrank .mrank-head {
+        --mrank-cols: 25px minmax(0, 1fr) 26px 38px 46px 48px 12px;
+        display: grid;
+        grid-template-columns: var(--mrank-cols);
+        gap: 0 6px;
+        align-items: center;
+    }
+
+    body.ms-enabled.has-mrank .mrank-lh-grid {
+        width: 100%;
+    }
+
+    body.ms-enabled.has-mrank .mrank-lh-name {
+        grid-column: 1 / 3;
+        color: var(--ms-ink-60);
+        font-family: var(--ms-font);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    body.ms-enabled.has-mrank .mrank-col-sort {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ms-ink-60);
+        font-family: var(--ms-font);
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 0.2s ease;
+    }
+
+    body.ms-enabled.has-mrank .mrank-col-sort:hover,
+    body.ms-enabled.has-mrank .mrank-col-sort.active {
+        color: var(--ms-blue);
+    }
+
+    body.ms-enabled.has-mrank .mrank-col-sort i {
+        font-size: 9px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-col-sort:focus-visible {
+        outline: 2px solid var(--ms-blue);
+        outline-offset: 2px;
+        border-radius: 3px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-lh-chev {
+        width: 12px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-board {
+        gap: 0;
+    }
+
+    body.ms-enabled.has-mrank .mrank-card,
+    body.ms-enabled.has-mrank .mrank-card.open {
+        border: 0;
+        border-bottom: 1px solid var(--ms-line);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    body.ms-enabled.has-mrank .mrank-head {
+        padding: 13px 2px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-head:active {
+        background: var(--ms-ink-6);
+    }
+
+    body.ms-enabled.has-mrank .mrank-head:focus-visible {
+        outline: 2px solid var(--ms-blue);
+        outline-offset: -2px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-rank {
+        min-width: 0;
+        color: var(--ms-ink-60);
+        font-family: var(--ms-font-jost);
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    body.ms-enabled.has-mrank .mrank-rank.r1,
+    body.ms-enabled.has-mrank .mrank-rank.r2,
+    body.ms-enabled.has-mrank .mrank-rank.r3 {
+        color: var(--ms-blue);
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    body.ms-enabled.has-mrank .mrank-name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 5px;
+        min-width: 0;
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.35;
+        word-break: break-word;
+    }
+
+    body.ms-enabled.has-mrank .mrank-name .player-name-link {
+        border-bottom: 0;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    body.ms-enabled.has-mrank .mrank-name .pair-name-sep {
+        margin: 0 1px;
+        color: var(--ms-ink-60);
+    }
+
+    body.ms-enabled.has-mrank .mrank-stat,
+    body.ms-enabled.has-mrank .mrank-pts {
+        color: var(--ms-ink-60);
+        font-family: var(--ms-font-jost);
+        font-size: 13px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    body.ms-enabled.has-mrank .mrank-stat .rank-change,
+    body.ms-enabled.has-mrank .mrank-stat .rank-new {
+        display: inline-flex;
+        align-items: center;
+        gap: 1px;
+        font-family: var(--ms-font-jost);
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    body.ms-enabled.has-mrank .mrank-stat .rank-up,
+    body.ms-enabled.has-mrank .mrank-stat .rank-new {
+        color: var(--ms-blue);
+    }
+
+    body.ms-enabled.has-mrank .mrank-stat .rank-down {
+        color: var(--ms-ink-60);
+    }
+
+    body.ms-enabled.has-mrank .mrank-pts {
+        color: var(--ms-ink);
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    body.ms-enabled.has-mrank .mrank-chev {
+        justify-self: end;
+        color: var(--ms-ink-60);
+        font-size: 10px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-card.open .mrank-chev {
+        color: var(--ms-blue);
+    }
+
+    body.ms-enabled.has-mrank .mrank-card.open .mrank-x {
+        max-height: 64px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-detail-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: calc(100% - 4px);
+        height: 38px;
+        margin: 0 2px 14px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: var(--ms-tint);
+        color: var(--ms-blue);
+        font-family: var(--ms-font);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    body.ms-enabled.has-mrank .mrank-detail-link:hover {
+        background: rgba(11, 59, 230, 0.16);
+    }
+
+    body.ms-enabled.has-mrank .mrank-detail-link:active {
+        background: rgba(11, 59, 230, 0.2);
+    }
+
+    body.ms-enabled.has-mrank .mrank-detail-link:focus-visible {
+        outline: 2px solid var(--ms-blue);
+        outline-offset: 2px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-empty {
+        padding: 36px 16px;
+        border: 1px solid var(--ms-line);
+        border-radius: 3px;
+        background: transparent;
+        color: var(--ms-ink-60);
+        font-family: var(--ms-font);
+        font-size: 13px;
+    }
+
+    /* ---------- 时间节点抽屉：纸白底 + 细线 ---------- */
+    body.ms-enabled.has-mrank #mrankNodeSheet .sheet-panel {
+        border-radius: 20px 20px 0 0;
+        background: var(--ms-paper);
+        color: var(--ms-ink);
+        box-shadow: 0 -20px 60px rgba(10, 10, 11, 0.18);
+    }
+
+    body.ms-enabled.has-mrank #mrankNodeSheet .sheet-handle {
+        background: rgba(10, 10, 11, 0.18);
+    }
+
+    body.ms-enabled.has-mrank #mrankNodeSheet .sheet-head {
+        padding: 8px 20px 10px;
+        border-bottom-color: var(--ms-line);
+    }
+
+    body.ms-enabled.has-mrank #mrankNodeSheet .sheet-head h3 {
+        color: var(--ms-ink);
+        font-family: var(--ms-font);
+        font-size: 18px;
+        font-weight: 800;
+    }
+
+    body.ms-enabled.has-mrank #mrankNodeSheet .sheet-close {
+        width: 34px;
+        height: 34px;
+        background: var(--ms-ink-6);
+        color: var(--ms-ink-60);
+    }
+
+    body.ms-enabled.has-mrank #mrankNodeSheet .sheet-body {
+        padding: 12px 20px 20px;
+    }
+
+    /* ---------- 暗色适配（tokens 自动翻转之外的硬编码项） ---------- */
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .qa-link-btn:hover,
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .qa-link-btn:focus-visible,
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .table-export-btn:hover,
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .table-export-btn:focus-visible,
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .export-split:hover .qa-link-btn,
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .export-split:hover .table-export-btn,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .qa-link-btn:hover,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .qa-link-btn:focus-visible,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .table-export-btn:hover,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .table-export-btn:focus-visible,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .export-split:hover .qa-link-btn,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .export-split:hover .table-export-btn {
+        background: rgba(255, 255, 255, 0.13);
+        color: var(--ms-ink);
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .qa-link-btn:active,
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .table-export-btn:active,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .qa-link-btn:active,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .table-export-btn:active {
+        background: rgba(255, 255, 255, 0.18);
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .mrank-hero .export-menu,
+    body.ms-enabled.dark-mode.has-mrank .mrank-hero .export-menu {
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .ranking-mode-btn.active,
+    body.ms-enabled.dark-mode.has-mrank .ranking-mode-btn.active {
+        background: var(--ms-ink);
+        color: #0a0a0b;
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .ranking-mode-btn.active:hover,
+    body.ms-enabled.dark-mode.has-mrank .ranking-mode-btn.active:hover {
+        color: #0a0a0b;
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .mrank-rail-ind,
+    body.ms-enabled.dark-mode.has-mrank .mrank-rail-ind {
+        background: var(--ms-ink);
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .mrank-chip.active,
+    body.ms-enabled.dark-mode.has-mrank .mrank-chip.active {
+        color: #0a0a0b;
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .mrank-detail-link:hover,
+    body.ms-enabled.dark-mode.has-mrank .mrank-detail-link:hover {
+        background: rgba(77, 140, 255, 0.22);
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank .mrank-detail-link:active,
+    body.ms-enabled.dark-mode.has-mrank .mrank-detail-link:active {
+        background: rgba(77, 140, 255, 0.28);
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank #mrankNodeSheet .sheet-panel,
+    body.ms-enabled.dark-mode.has-mrank #mrankNodeSheet .sheet-panel {
+        box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    html.dark-mode body.ms-enabled.has-mrank #mrankNodeSheet .sheet-handle,
+    body.ms-enabled.dark-mode.has-mrank #mrankNodeSheet .sheet-handle {
+        background: rgba(255, 255, 255, 0.24);
+    }
+}
+
+/* 超小屏（≤380px）：收紧列宽与字号，保证不横向溢出 */
+@media (max-width: 380px) {
+    body.ms-enabled.has-mrank .mrank-lh-grid,
+    body.ms-enabled.has-mrank .mrank-head {
+        --mrank-cols: 22px minmax(0, 1fr) 24px 32px 40px 46px 12px;
+        gap: 0 5px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-rank,
+    body.ms-enabled.has-mrank .mrank-rank.r1,
+    body.ms-enabled.has-mrank .mrank-rank.r2,
+    body.ms-enabled.has-mrank .mrank-rank.r3 {
+        font-size: 13.5px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-name {
+        font-size: 14px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-stat {
+        font-size: 12px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-stat .rank-change,
+    body.ms-enabled.has-mrank .mrank-stat .rank-new {
+        font-size: 10px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-pts {
+        font-size: 13px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-col-sort,
+    body.ms-enabled.has-mrank .mrank-lh-name {
+        font-size: 9.5px;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-all {
+        min-width: 30px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    body.ms-enabled.has-mrank .mrank-time-all span {
+        display: none;
+    }
+}

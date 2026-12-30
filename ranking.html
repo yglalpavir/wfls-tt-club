@@ -23,11 +23,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous">
     <!-- 拼音搜索支持（与 personal_stats.html 同版本/SRI）：移动端排行榜模糊匹配用 -->
     <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.28.2/dist/index.js" integrity="sha384-fKRoVamHNw37Lz4zYk5XK1bazREkud2MC1hSg346MiTDy5z61jdaR9bIEYoNBfIs" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/mobile-shell.css">
+    <link rel="stylesheet" href="css/easter-egg.css">
+    <link rel="stylesheet" href="css/mobile-ranking.css">
 </head>
 <body class="has-mrank">
 <noscript><div style="padding:10px;text-align:center;background:#b91c1c;color:#fff;font-size:0.9rem;">本站需要启用 JavaScript 才能加载排名与内容数据。This site requires JavaScript to load data.</div></noscript>
@@ -36,9 +39,7 @@
     <section class="page-hero ranking-page-hero">
         <div class="page-hero-overlay"></div>
         <div class="page-hero-content">
-            <span class="section-tag beta-tag-large">Beta Version</span>
             <h1>Ranking</h1>
-            <p data-i18n="rank_hero_desc">社团积分排名系统 · 支持多时间节点对比 · 点击姓名查看积分明细</p>
         </div>
     </section>
 
@@ -53,12 +54,10 @@
                 </aside>
                 
                 <div class="ranking-content">
-                    <!-- 移动端深色圆角头卡（亚运奖牌榜同款内嵌卡；桌面由 page-hero 承担，≤768 隐藏） -->
+                    <!-- 移动端报头 + 操作行（Plan C 编辑部式样；桌面由 page-hero 承担，≤768 隐藏） -->
                     <div class="mrank-hero mrank-only">
-                        <span class="mrank-hero-tag">Beta</span>
                         <div class="mrank-hero-title">Ranking</div>
-                        <p class="mrank-hero-desc" data-i18n="rank_hero_desc">社团积分排名系统 · 支持多时间节点对比 · 点击姓名查看积分明细</p>
-                        <!-- 操作行：积分规则 / 提交战绩 / 导出图片（深底半透明药丸；导出带 Top-N 菜单） -->
+                        <!-- 操作行：积分规则 / 提交战绩 / 导出图片（浅底药丸；导出带 Top-N 菜单） -->
                         <div class="mrank-hero-actions">
                             <!-- 积分规则入口：单药丸 + 下拉切换（与桌面同款，attachDocLinkMenu 挂菜单） -->
                             <button type="button" id="mrankRulesBtn" class="qa-link-btn" aria-haspopup="true">
@@ -241,6 +240,7 @@
     <script src="js/shared-partials.js" data-partial="qr-modal"></script>
 
     <script src="js/common.js"></script>
+    <script src="js/mobile-shell.js"></script>
     <script src="js/score-engine.js"></script>
     <script src="js/ranking.js"></script>
     <script src="js/main.js"></script>
