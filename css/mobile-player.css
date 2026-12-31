@@ -1,0 +1,604 @@
+/* ============================================================
+   mobile-player.css — Club player page (player.html) mobile UI
+   Plan C editorial restyle, scoped to body.ms-enabled.has-mpp.
+   Desktop is untouched: every rule is under body.ms-enabled.has-mpp
+   + @media (max-width:768px). Mirrors the mobile-ranking.css pattern.
+   ============================================================ */
+
+@media (max-width: 768px) {
+
+body.ms-enabled.has-mpp .personal-stats-main-section.player-page-no-hero {
+    background: var(--ms-paper);
+    color: var(--ms-ink);
+    padding-top: calc(var(--nav-height) + env(safe-area-inset-top, 0px) + 26px);
+    padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
+}
+
+body.ms-enabled.has-mpp .personal-stats-main-section.player-page-no-hero .container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding-left: calc(20px + env(safe-area-inset-left, 0px));
+    padding-right: calc(20px + env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+}
+
+body.ms-enabled.has-mpp .personal-stats-main-section.player-page-no-hero .viz-section-header {
+    text-align: left;
+    margin: 0 0 20px;
+}
+
+/* ---- Top bar: back button + prev/next nav → slim pill buttons ---- */
+body.ms-enabled.has-mpp .player-page-top {
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+body.ms-enabled.has-mpp .player-page-top .btn.btn-sm,
+body.ms-enabled.has-mpp .player-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--ms-ink-6);
+    color: var(--ms-ink);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: none;
+    box-shadow: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s var(--ms-ease-apple);
+}
+
+body.ms-enabled.has-mpp .player-page-top .btn.btn-sm:hover,
+body.ms-enabled.has-mpp .player-nav-btn:hover {
+    background: rgba(10, 10, 11, 0.1);
+}
+
+body.ms-enabled.has-mpp .player-page-top .btn.btn-sm:active,
+body.ms-enabled.has-mpp .player-nav-btn:active {
+    background: rgba(10, 10, 11, 0.14);
+}
+
+body.ms-enabled.has-mpp .player-page-top .btn.btn-sm i,
+body.ms-enabled.has-mpp .player-nav-btn i {
+    color: var(--ms-blue);
+    font-size: 11px;
+}
+
+body.ms-enabled.has-mpp .player-nav-switch {
+    margin-left: auto;
+    gap: 6px;
+}
+
+body.ms-enabled.has-mpp .player-nav-count {
+    font-size: 11px;
+    color: var(--ms-ink-60);
+    font-family: var(--ms-font-jost), var(--ms-font);
+    align-self: center;
+    padding: 0 4px;
+    white-space: nowrap;
+}
+
+/* ---- Masthead: player profile → editorial display title ---- */
+body.ms-enabled.has-mpp .player-profile {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin: 0 0 24px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    gap: 0;
+}
+
+body.ms-enabled.has-mpp .player-profile-info {
+    gap: 0;
+}
+
+body.ms-enabled.has-mpp .player-profile-title {
+    display: block;
+    flex-wrap: nowrap;
+    gap: 0;
+}
+
+body.ms-enabled.has-mpp .player-profile-title h1 {
+    display: block;
+    margin: 0;
+    font-family: var(--ms-font-display), var(--ms-font);
+    font-size: clamp(38px, 11.2vw, 52px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    color: var(--ms-ink);
+}
+
+body.ms-enabled.has-mpp .player-profile-title h1::after {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ms-blue);
+    margin: 12px 0 0 4px;
+}
+
+body.ms-enabled.has-mpp .player-index-uid,
+body.ms-enabled.has-mpp .player-profile-title .player-status-chip {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin-top: 12px;
+    margin-right: 8px;
+}
+
+body.ms-enabled.has-mpp .player-index-uid {
+    font-size: 11px;
+    color: var(--ms-ink-60);
+    border: 1px solid var(--ms-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-family: var(--ms-font-jost), var(--ms-font);
+}
+
+/* ---- Profile meta chips → flat pills ---- */
+body.ms-enabled.has-mpp .player-profile-meta {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 12px;
+}
+
+body.ms-enabled.has-mpp .player-role-chip,
+body.ms-enabled.has-mpp .player-score-chip,
+body.ms-enabled.has-mpp .player-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--ms-ink-6);
+    color: var(--ms-ink);
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+}
+
+body.ms-enabled.has-mpp .player-role-chip i,
+body.ms-enabled.has-mpp .player-score-chip i {
+    color: var(--ms-blue);
+    font-size: 10px;
+}
+
+body.ms-enabled.has-mpp .player-status-chip.active i {
+    color: #22c55e;
+}
+
+body.ms-enabled.has-mpp .player-status-chip.alumni {
+    background: var(--ms-ink-6);
+    color: var(--ms-ink-60);
+}
+
+/* ---- Tags & honors under the masthead ---- */
+body.ms-enabled.has-mpp .player-profile-tags,
+body.ms-enabled.has-mpp .player-profile-honors {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+body.ms-enabled.has-mpp .personal-tag-badge {
+    padding: 4px 10px;
+    font-size: 12px;
+    background: var(--ms-ink-6);
+    color: var(--ms-blue);
+    border: none;
+    border-radius: 999px;
+}
+
+body.ms-enabled.has-mpp .personal-honor-badge {
+    padding: 4px 12px;
+    font-size: 12px;
+    border-radius: 999px;
+}
+
+/* ---- Overview strip → flat stat tiles ---- */
+body.ms-enabled.has-mpp .personal-overview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 0 0 22px;
+    border-top: 1px solid var(--ms-line);
+    border-bottom: 1px solid var(--ms-line);
+    width: 100%;
+}
+
+body.ms-enabled.has-mpp .personal-overview-item {
+    background: transparent;
+    border-radius: 0;
+    padding: 16px 8px;
+    text-align: center;
+    border-right: 1px solid var(--ms-line);
+    min-width: 0;
+}
+
+body.ms-enabled.has-mpp .personal-overview-item:nth-child(3n) {
+    border-right: none;
+}
+
+body.ms-enabled.has-mpp .personal-overview-item:last-child {
+    border-right: none;
+}
+
+body.ms-enabled.has-mpp .personal-overview-num {
+    font-family: var(--ms-font-display), var(--ms-font);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+body.ms-enabled.has-mpp .personal-overview-label {
+    font-size: 11px;
+    color: var(--ms-ink-60);
+    margin-top: 6px;
+    letter-spacing: 0.01em;
+}
+
+/* ---- Summary text → flat, blue left rule ---- */
+body.ms-enabled.has-mpp .personal-summary-text {
+    background: transparent;
+    border-radius: 0;
+    padding: 2px 0 2px 12px;
+    margin: 0 0 22px;
+    border-left: 2px solid var(--ms-blue);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ms-ink-60);
+}
+
+body.ms-enabled.has-mpp .personal-summary-text strong {
+    color: var(--ms-ink);
+}
+
+/* ---- Chart section → flat ---- */
+body.ms-enabled.has-mpp .personal-chart-section {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    margin: 0 0 24px;
+}
+
+body.ms-enabled.has-mpp .personal-chart-section .personal-card-header {
+    font-size: 13px;
+    color: var(--ms-ink);
+    border-bottom: none;
+    padding-bottom: 10px;
+}
+
+body.ms-enabled.has-mpp .personal-chart-section .personal-card-header i {
+    color: var(--ms-blue);
+}
+
+body.ms-enabled.has-mpp .personal-chart-wrapper {
+    height: 240px;
+    margin-top: 6px;
+}
+
+body.ms-enabled.has-mpp .granularity-btn {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--ms-ink-6);
+    color: var(--ms-ink);
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+}
+
+body.ms-enabled.has-mpp .granularity-btn.active {
+    background: var(--ms-ink);
+    color: var(--ms-paper);
+}
+
+/* ---- Tags & honors sections (personal-stats.js) ---- */
+body.ms-enabled.has-mpp .personal-tags-section,
+body.ms-enabled.has-mpp .personal-honors-section {
+    background: transparent;
+    border-radius: 0;
+    border-top: 1px solid var(--ms-line);
+    padding: 12px 0;
+    margin: 0 0 22px;
+}
+
+body.ms-enabled.has-mpp .personal-tags-label {
+    font-size: 12px;
+    color: var(--ms-ink-60);
+}
+
+/* ---- Cards grid → single column flat hairline ---- */
+body.ms-enabled.has-mpp .personal-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+}
+
+body.ms-enabled.has-mpp .personal-card {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    padding: 0;
+    margin: 0 0 24px;
+    border-top: 1px solid var(--ms-line);
+}
+
+body.ms-enabled.has-mpp .personal-card-header {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ms-line);
+    color: var(--ms-ink);
+}
+
+body.ms-enabled.has-mpp .personal-card-header i {
+    color: var(--ms-blue);
+}
+
+body.ms-enabled.has-mpp .personal-card-empty {
+    padding: 14px 0;
+    font-size: 13px;
+    color: var(--ms-ink-60);
+}
+
+body.ms-enabled.has-mpp .personal-card-list {
+    gap: 0;
+}
+
+body.ms-enabled.has-mpp .personal-card-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ms-line);
+    gap: 10px;
+}
+
+body.ms-enabled.has-mpp .personal-card-rank {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+body.ms-enabled.has-mpp .personal-card-name {
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.ms-enabled.has-mpp .personal-card-score {
+    font-size: 12px;
+    color: var(--ms-ink-60);
+}
+
+body.ms-enabled.has-mpp .personal-card-date,
+body.ms-enabled.has-mpp .personal-card-sub {
+    font-size: 12px;
+    color: var(--ms-ink-60);
+    white-space: nowrap;
+}
+
+body.ms-enabled.has-mpp .tag-match-count {
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 999px;
+}
+
+/* ---- Analytics section ---- */
+body.ms-enabled.has-mpp .pa-section-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ms-ink);
+    margin: 0 0 10px;
+    padding-top: 22px;
+    border-top: 1px solid var(--ms-line);
+}
+
+body.ms-enabled.has-mpp .pa-section-header i {
+    color: var(--ms-blue);
+}
+
+body.ms-enabled.has-mpp .pa-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+}
+
+body.ms-enabled.has-mpp .pa-card {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    padding: 0;
+    margin: 0 0 24px;
+    border-top: 1px solid var(--ms-line);
+}
+
+body.ms-enabled.has-mpp .pa-card:first-child {
+    border-top: none;
+}
+
+body.ms-enabled.has-mpp .pa-card-type {
+    border-top: none;
+}
+
+body.ms-enabled.has-mpp .pa-card-hint {
+    font-size: 11px;
+    color: var(--ms-ink-60);
+}
+
+body.ms-enabled.has-mpp .pa-chart-box {
+    height: 240px;
+}
+
+body.ms-enabled.has-mpp .pa-chart-box-sm {
+    height: 220px;
+}
+
+body.ms-enabled.has-mpp .pa-type-body {
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+body.ms-enabled.has-mpp .pa-donut-box {
+    width: 140px;
+    height: 140px;
+}
+
+body.ms-enabled.has-mpp .pa-sankey-box {
+    height: 320px;
+}
+
+body.ms-enabled.has-mpp .pa-form-body {
+    gap: 8px;
+}
+
+body.ms-enabled.has-mpp .pa-source-strip {
+    border-top: 1px dashed var(--ms-line);
+    margin-top: 10px;
+    padding-top: 10px;
+}
+
+body.ms-enabled.has-mpp .pa-season-table-wrapper {
+    overflow-x: auto;
+}
+
+body.ms-enabled.has-mpp .pa-season-table {
+    font-size: 12px;
+}
+
+/* ---- Match / doubles tables → flat, scrollable ---- */
+body.ms-enabled.has-mpp .match-list-card {
+    border-top: 1px solid var(--ms-line);
+}
+
+body.ms-enabled.has-mpp .score-detail-table-wrapper {
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: visible;
+    max-height: none;
+}
+
+body.ms-enabled.has-mpp .score-detail-table {
+    font-size: 13px;
+    min-width: 560px;
+}
+
+body.ms-enabled.has-mpp .score-detail-table thead th {
+    background: transparent;
+    color: var(--ms-ink-60);
+    font-size: 11px;
+    padding: 10px 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--ms-line);
+    box-shadow: none;
+    position: static;
+    white-space: nowrap;
+}
+
+body.ms-enabled.has-mpp .score-detail-table tbody td {
+    padding: 11px 12px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--ms-line);
+}
+
+body.ms-enabled.has-mpp .decayed-note {
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+body.ms-enabled.has-mpp .player-name-link {
+    border-bottom: none;
+}
+
+body.ms-enabled.has-mpp .score-detail-table tr:has(.result-win) td:first-child,
+body.ms-enabled.has-mpp .score-detail-table tr:has(.result-loss) td:first-child {
+    border-left: 3px solid transparent;
+}
+
+/* ---- Loading / error placeholder ---- */
+body.ms-enabled.has-mpp .compare-placeholder {
+    padding: 40px 16px;
+    color: var(--ms-ink-60);
+}
+
+body.ms-enabled.has-mpp .compare-placeholder i {
+    font-size: 2.2rem;
+    opacity: 0.35;
+    color: var(--ms-blue);
+}
+
+body.ms-enabled.has-mpp .compare-placeholder p {
+    font-size: 13px;
+}
+
+/* ---- Dark-mode overrides (hardcoded rgba / #fff references) ---- */
+html.dark-mode body.ms-enabled.has-mpp .player-page-top .btn.btn-sm:hover,
+html.dark-mode body.ms-enabled.has-mpp .player-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.13);
+}
+
+html.dark-mode body.ms-enabled.has-mpp .player-page-top .btn.btn-sm:active,
+html.dark-mode body.ms-enabled.has-mpp .player-nav-btn:active {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+html.dark-mode body.ms-enabled.has-mpp .granularity-btn.active {
+    background: var(--ms-ink);
+    color: #0a0a0b;
+}
+
+html.dark-mode body.ms-enabled.has-mpp .score-detail-table thead th {
+    background: transparent;
+}
+
+} /* end @media (max-width:768px) */
+
+/* ---- Very narrow screens ---- */
+@media (max-width: 380px) {
+    body.ms-enabled.has-mpp .player-profile-title h1 {
+        font-size: clamp(34px, 10.5vw, 44px);
+    }
+
+    body.ms-enabled.has-mpp .personal-overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.ms-enabled.has-mpp .personal-overview-item:nth-child(3n) {
+        border-right: 1px solid var(--ms-line);
+    }
+
+    body.ms-enabled.has-mpp .personal-overview-item:nth-child(2n) {
+        border-right: none;
+    }
+
+    body.ms-enabled.has-mpp .personal-overview-item:last-child {
+        border-right: none;
+    }
+
+    body.ms-enabled.has-mpp .player-page-top {
+        flex-wrap: wrap;
+    }
+}

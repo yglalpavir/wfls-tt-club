@@ -20,6 +20,7 @@
     <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.28.2/dist/index.js" integrity="sha384-fKRoVamHNw37Lz4zYk5XK1bazREkud2MC1hSg346MiTDy5z61jdaR9bIEYoNBfIs" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="css/mobile-shell.css">
+    <link rel="stylesheet" href="css/mobile-ranking.css">
 </head>
 <body class="has-mrank">
 <noscript><div style="padding:10px;text-align:center;background:#b91c1c;color:#fff;font-size:0.9rem;">本站需要启用 JavaScript 才能加载排名与内容数据。This site requires JavaScript to load data.</div></noscript>
@@ -28,9 +29,7 @@
     <section class="page-hero wtt-ranking-hero">
         <div class="page-hero-overlay"></div>
         <div class="page-hero-content">
-            <span class="section-tag wtt-easter-egg-tag">🥚 Easter Egg</span>
             <h1>WTT <span id="wttCatName">World Ranking</span></h1>
-            <p data-i18n="wtt_hero_desc">WTT 排名查询 · 点击姓名查看积分明细</p>
             <p class="wtt-points-note"><i class="fa-solid fa-circle-info"></i><span data-i18n="wtt_club_points_note">本页积分由本站社团积分规则模拟计算，非 WTT 官方积分，结果仅供参考。</span></p>
         </div>
     </section>
@@ -46,18 +45,16 @@
                 </aside>
                 
                 <div class="ranking-content">
-                    <!-- 移动端 WTT 头卡（≤768px；与 ranking.html 同款骨架，桌面 page-hero 隐藏） -->
+                    <!-- 移动端 WTT 头卡（≤768px；与 ranking.html 同款 Plan C 骨架，桌面 page-hero 隐藏） -->
                     <div class="mrank-hero mrank-only">
-                        <span class="mrank-hero-tag">WTT</span>
                         <div class="mrank-hero-title">WTT <span class="wtt-mrank-cat" data-wtt-cat>World Ranking</span></div>
-                        <p class="mrank-hero-desc" data-i18n="wtt_hero_desc">WTT 排名查询 · 点击姓名查看积分明细</p>
-                        <p class="mrank-hero-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span data-i18n="wtt_club_points_note">本页积分由本站社团积分规则模拟计算，非 WTT 官方积分，结果仅供参考。</span></p>
                         <div class="mrank-hero-actions">
                             <a href="wtt_dataviz.html" class="qa-link-btn"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span data-i18n="wtt_dataviz_title">WTT 数据可视化</span></a>
                             <a href="wtt_personal_stats.html" class="qa-link-btn"><i class="fa-solid fa-user-chart" aria-hidden="true"></i><span data-i18n="wtt_personal_title">WTT 个人数据</span></a>
                             <a href="wtt_hub.html" class="qa-link-btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span data-i18n="wtt_back_hub">返回 WTT Hub</span></a>
                             <button type="button" class="table-export-btn" id="wttMrankExportBtn"><i class="fa-solid fa-image" aria-hidden="true"></i><span data-i18n="rank_export_btn">导出图片</span></button>
                         </div>
+                        <p class="mrank-hero-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span data-i18n="wtt_club_points_note">本页积分由本站社团积分规则模拟计算，非 WTT 官方积分，结果仅供参考。</span></p>
                     </div>
 
                     <div class="section-header" style="text-align:left;margin-bottom:24px;">
